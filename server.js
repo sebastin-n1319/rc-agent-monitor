@@ -849,6 +849,7 @@ const deskLifecycle = require('./lib/desk-lifecycle');
       // Batch 342: storage guard (keeps the volume in the 50 to 60% band): first pass 3 minutes after start.
       { const sg = require('./lib/storage-guard'); sg.setDB(db); setTimeout(() => sg.guard({ volumeUsage: require('./database').volumeUsage, archive: require('./archive-service').runArchive }).then((r) => console.log('🗄️ Storage guard (start):', JSON.stringify(r))).catch((e) => console.warn('storage guard:', e.message)), 3 * 60 * 1000); }
       // Batch 328: documentation notes on every T1 ticket (first note, then one case update note kept current).
+      { const obt = require('./lib/ob-tag'); obt.setDB(db); await obt.initSchema().catch((e) => console.warn('ob tag schema:', e.message)); } // Batch 440
       { const dn = require('./lib/ticket-doc-note'); dn.setDB(db); await dn.initSchema().catch((e) => console.warn('doc notes schema:', e.message)); dn.setDeps({ ai: require('./lib/ai'), expert: require('./lib/expert') });
         setTimeout(() => { const t = async () => { if (!inWorkHours() || !require('./lib/expert-desk-draft').canWrite()) return; try { const owners = (await cacheWrap('desk-t1-agents', 10 * 60 * 1000, () => deskT1Agents())).map((a) => a.id); const r = await dn.sweep({ ownerIds: owners }); if (r && (r.created || r.updated || r.errors)) console.log('🗒️ Ticket notes:', JSON.stringify(r)); } catch (e) { console.warn('doc notes sweep:', e.message); } }; t(); setInterval(t, 5 * 60 * 1000); }, 4 * 60 * 1000); }
       { const au = require('./lib/ai-usage'); au.setDB(db); await au.initSchema().catch((e) => console.warn('ai usage schema:', e.message)); }
@@ -2735,6 +2736,19 @@ app.get('/api/admin/doc-note/audit', requireAdmin, rateLimit(4, 60000), async (r
 });
 app.post('/api/admin/doc-note/audit', requireAdmin, rateLimit(2, 60000), async (req, res) => {
   try { const b = req.body || {}; res.json(Object.assign({ success: true }, await require('./lib/ticket-doc-note').audit({ days: Number(b.days) || 7, apply: b.apply === true }))); } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+});
+// Batch 440: tag the onboarding owner on onboarding-stage T1 tickets. GET: mode, log, and how OB names map to Desk agents.
+app.get('/api/admin/ob-tag', requireAdmin, rateLimit(10, 60000), async (req, res) => {
+  try {
+    const O = require('./lib/ob-tag');
+    const rep = await O.report({ limit: Number(req.query.limit) || 100 });
+    let names = rep.rows.map((r) => r.ob_name);
+    try { const q = await require('./lib/aditkb-service').query(`select distinct cf_onboarding_owner as n from desk_tickets where created_time > now() - interval '120 days' and cf_onboarding_owner is not null`, 500); names = names.concat(q.rows.map((r) => r.n)); } catch (e) { /* the log names still count */ }
+    res.json({ success: true, ...rep, mapping: await O.mapping(names) });
+  } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+});
+app.post('/api/admin/ob-tag/mode', requireAdmin, rateLimit(10, 60000), async (req, res) => {
+  try { res.json({ success: true, mode: await require('./lib/ob-tag').setMode(String((req.body || {}).mode || '')) }); } catch (e) { res.status(e.status || 500).json({ success: false, error: e.message }); }
 });
 // Batch 417: Expert sources folder (Settings > Expert library): status, set the folder, check now
 app.get('/api/admin/expert-sources', requireAdmin, async (req, res) => {
