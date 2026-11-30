@@ -708,6 +708,8 @@ T1 flow page, FCR and CSAT hidden (Batch 435): the FCR and CSAT tiles on /t1-flo
 
 AI Studio prompt tile (Batch 436): the AI Studio home now has a "Build from a prompt" tile first, which opens the planner with the prompt option ready. The planner is also still reachable from "Document planner".
 
+Updates connection check (Batch 437): admins can open /api/admin/updates/diag to see what the Adit Updates API returns for the tool's key (how many updates, the newest dates, the fields), without showing the key. The updates archive used by Expert, Real scenarios and AI Studio now also keeps every update written inside the tool, not only the last week's.
+
 AditKB busy: AditKB shares one small database connection pool with other tools and answers "too many connections" when it is full. Every AditKB read in this app goes through one queue (two at a time, reviewer-facing reads before background scans, three retries with backoff). If it is still busy, the deal history keeps the last good ticket row, or shows "AditKB is busy" and tries again by itself, with a Try again button.
 
 Message to the agent: the Approved and Needs rework forms include a message box. The tool drafts it from the ticket in the usual reviewer format (tag the agent, a short "Please ..." instruction, then Ticket ID, Subject, Department and URL), using earlier sent messages as style examples. The reviewer edits it and clicks Send to space. Nothing posts until that click. It posts to the Reviewer messages webhook (set by an admin on the Alerts page or in Settings), tags the agent, and works at any hour. If no webhook is set the reviewer sees a message saying so. A reviewer cannot send for a ticket they handled themselves.

@@ -3071,6 +3071,7 @@ app.get('/api/admin/notices', requireAdmin, noticeWrap(async (req, res) => { res
 const puWrap = (fn) => async (req, res) => { try { await fn(req, res); } catch (e) { res.status(e.status || 500).json({ success: false, error: e.status ? e.message : 'Updates are not available right now' }); } };
 app.get('/api/updates', requireAuth, rateLimit(60, 60000), puWrap(async (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json({ success: true, ...(await productUpdates.feedFor(req.session.email)), admin: await isAdminSession(req) }); }));
 app.post('/api/updates/ack', requireAuth, rateLimit(30, 60000), puWrap(async (req, res) => { const b = req.body || {}; const n = await productUpdates.ack(req.session.email, b.all ? 'all' : b.ids); res.json({ success: true, acknowledged: n, ...(await productUpdates.feedFor(req.session.email)) }); }));
+app.get('/api/admin/updates/diag', requireAdmin, rateLimit(6, 60000), puWrap(async (req, res) => { res.json({ success: true, ...(await productUpdates.diag()) }); })); // Batch 437
 app.get('/api/admin/updates/report', requireAdmin, rateLimit(30, 60000), puWrap(async (req, res) => {
   const list = await roster.listAgents({ includeRelieved: false }).catch(() => []);
   const people = list.filter(a => a.email).map(a => ({ email: a.email, name: a.pseudo || a.full_name || a.email }));
