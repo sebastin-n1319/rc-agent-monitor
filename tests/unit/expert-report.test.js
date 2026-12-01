@@ -31,3 +31,25 @@ describe('Reports are for admins only (Batch 444)', () => {
     expect(b.restricted).toBe(true);
   });
 });
+
+describe('Monthly counts from a live CRM module (Batch 446)', () => {
+  it('runs one COUNT per month with the right date range', async () => {
+    const qa = require('../../lib/crm-qa');
+    const seen = []; const orig = qa.coql;
+    qa.coql = async (q) => { seen.push(q); return { data: [{ 'COUNT(id)': seen.length }] }; };
+    try {
+      const P = require('../../lib/expert-plan');
+      const r = await P._coqlMonthly({ module: 'Adit_Pay', date_field: 'Won_Date', from: '2025-12', to: '2026-02' });
+      const j = JSON.parse(r.text);
+      expect(j.counts.map((c) => c.month)).toEqual(['2025-12', '2026-01', '2026-02']);
+      expect(seen.some((q) => /Won_Date between '2026-02-01' and '2026-02-28'/.test(q))).toBe(true);
+      await P._coqlMonthly({ module: 'Adit_Pay', date_field: 'Modified_Time', from: '2026-01', to: '2026-01', where: "Status = 'PayChurn'" });
+      expect(seen[seen.length - 1]).toMatch(/Modified_Time between '2026-01-01T00:00:00\+00:00' and '2026-01-31T23:59:59\+00:00' and \(Status = 'PayChurn'\)/);
+      expect((await P._coqlMonthly({ module: 'Adit Pay; drop', date_field: 'x', from: '2026-01' })).isError).toBe(true);
+    } finally { qa.coql = orig; }
+  });
+  it('a total row is kept in the table but not in the chart', () => {
+    const v = E._reportVisuals('TABLE:\n| Month | Joined |\n|---|---|\n| 2026-01 | 10 |\n| 2026-02 | 12 |\n| 2026-03 | 9 |\n| Total | 31 |\nCHECKS: none');
+    expect(v[0].rows.length).toBe(4); expect(v[1].labels).toEqual(['2026-01', '2026-02', '2026-03']);
+  });
+});
