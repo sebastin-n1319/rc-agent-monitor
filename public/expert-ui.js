@@ -388,6 +388,8 @@
       var hasTicket = TKRE.test(q) || S.items.some(function (it) { return it.j && it.j.ticket && it.j.ticket.meta; });
       var isWork = !!S.wkAdmin && !reuse && !TKRE.test(q) && WKRE.test(q);
       if (isWork) { S.dymDone = true; }
+      // Batch 445: a data report has no client, so it never asks where the client is (answered "just for me")
+      if (!S.mode && !hasTicket && /\b(month[- ]?wise|monthly|month by month|by month|per month|week[- ]?wise|weekly|by week|quarter(?:ly| wise)|year[- ]?wise|by year|trend|report|breakdown|totals?)\b/i.test(q) && /\b(clients?|customers?|practices?|accounts?|deals?|tickets?|calls?|chats?|joined|sign[- ]?ups?|churn\w*|left|cancel\w*|revenue|mrr|adit pay|terminals?|escalations?|transactions?)\b/i.test(q)) S.mode = 'answer';
       if (!S.mode && !hasTicket && !reuse && !isWork) { if (typeof again !== 'string') input.value = ''; askChannel(q); return; }
       // Batch 247 (from Aria): a first name shared by several Adit people is confirmed before answering.
       if (!reuse && !S.dymDone && !hasTicket) {
