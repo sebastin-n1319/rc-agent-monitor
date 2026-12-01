@@ -53,3 +53,24 @@ describe('Monthly counts from a live CRM module (Batch 446)', () => {
     expect(v[0].rows.length).toBe(4); expect(v[1].labels).toEqual(['2026-01', '2026-02', '2026-03']);
   });
 });
+
+describe('The lookup loop can count by month too (Batch 449)', () => {
+  it('crm_monthly_count runs through the local CRM tools', async () => {
+    const qa = require('../../lib/crm-qa'); const orig = qa.coql;
+    qa.coql = async () => ({ data: [{ 'COUNT(id)': 7 }] });
+    try {
+      const I = require('../../lib/expert-investigate');
+      expect(I.LOCAL.map((t) => t.name)).toContain('crm_monthly_count');
+      const r = await I._runLocal('crm_monthly_count', { module: 'Adit_Pay', date_field: 'Created_Time', from: '2026-01', to: '2026-02' });
+      expect(JSON.parse(r.text).counts).toEqual([{ month: '2026-01', count: 7 }, { month: '2026-02', count: 7 }]);
+    } finally { qa.coql = orig; }
+  });
+  it('a loop whose write-up fails still passes the raw figures on', async () => {
+    const I = require('../../lib/expert-investigate');
+    let n = 0;
+    const out = await I.investigate({ goal: 'report', question: 'joined month wise report', budgetMs: 60000, maxCalls: 3,
+      deps: { mcp: { tools: async () => [{ name: 'run_sql', inputSchema: { type: 'object' } }], instructions: async () => '', call: async () => ({ isError: false, text: '[{"m":"2026-01","n":106}]' }) },
+        claude: async () => { n++; if (n === 1) return { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'a', name: 'run_sql', input: { sql: 'select 1' } }] }; throw new Error('overloaded'); } } });
+    expect(out.summary).toMatch(/NOT WRITTEN UP/); expect(out.summary).toMatch(/"n":106/);
+  });
+});
