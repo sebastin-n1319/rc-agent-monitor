@@ -850,6 +850,10 @@ const deskLifecycle = require('./lib/desk-lifecycle');
       { const sg = require('./lib/storage-guard'); sg.setDB(db); setTimeout(() => sg.guard({ volumeUsage: require('./database').volumeUsage, archive: require('./archive-service').runArchive }).then((r) => console.log('🗄️ Storage guard (start):', JSON.stringify(r))).catch((e) => console.warn('storage guard:', e.message)), 3 * 60 * 1000); }
       // Batch 328: documentation notes on every T1 ticket (first note, then one case update note kept current).
       { const obt = require('./lib/ob-tag'); obt.setDB(db); await obt.initSchema().catch((e) => console.warn('ob tag schema:', e.message)); } // Batch 440
+      // Batch 442: account manager requests on T1 tickets (tag the AM in the case note, alert the escalation Chat space)
+      { const amr = require('./lib/am-request'); amr.setDB(db); await amr.initSchema().catch((e) => console.warn('am request schema:', e.message));
+        amr.setDeps({ ai: require('./lib/ai'), resolveChatId: async (em) => { const a = (await getMonitoredAgents().catch(() => [])).find(x => (x.email || '').toLowerCase() === em && x.chat_id); return (a && a.chat_id) || await getGoogleSubForEmail(em).catch(() => null); } });
+        setInterval(() => { amr.chatTick().then((r) => { if (r && r.sent) console.log('📅 AM request Chat alerts sent:', r.sent); }).catch((e) => console.warn('am request chat:', e.message)); }, 5 * 60 * 1000); }
       { const dn = require('./lib/ticket-doc-note'); dn.setDB(db); await dn.initSchema().catch((e) => console.warn('doc notes schema:', e.message)); dn.setDeps({ ai: require('./lib/ai'), expert: require('./lib/expert') });
         setTimeout(() => { const t = async () => { if (!inWorkHours() || !require('./lib/expert-desk-draft').canWrite()) return; try { const owners = (await cacheWrap('desk-t1-agents', 10 * 60 * 1000, () => deskT1Agents())).map((a) => a.id); const r = await dn.sweep({ ownerIds: owners }); if (r && (r.created || r.updated || r.errors)) console.log('🗒️ Ticket notes:', JSON.stringify(r)); } catch (e) { console.warn('doc notes sweep:', e.message); } }; t(); setInterval(t, 5 * 60 * 1000); }, 4 * 60 * 1000); }
       { const au = require('./lib/ai-usage'); au.setDB(db); await au.initSchema().catch((e) => console.warn('ai usage schema:', e.message)); }
@@ -2749,6 +2753,19 @@ app.get('/api/admin/ob-tag', requireAdmin, rateLimit(10, 60000), async (req, res
 });
 app.post('/api/admin/ob-tag/mode', requireAdmin, rateLimit(10, 60000), async (req, res) => {
   try { res.json({ success: true, mode: await require('./lib/ob-tag').setMode(String((req.body || {}).mode || '')) }); } catch (e) { res.status(e.status || 500).json({ success: false, error: e.message }); }
+});
+// Batch 442: account manager requests. GET: mode, log, and how account managers map to Desk agents and Chat.
+app.get('/api/admin/am-request', requireAdmin, rateLimit(10, 60000), async (req, res) => {
+  try {
+    const A = require('./lib/am-request');
+    const rep = await A.report({ limit: Number(req.query.limit) || 60 });
+    let names = [].concat(...rep.rows.map((r) => r.ams.map((a) => a.name)));
+    try { const q = await require('./lib/aditkb-service').query(`select distinct j_account_manager_name as n from crm_deals where stage in ('CSM','Onboarding','Closed Won') and j_account_manager_name is not null`, 500); names = names.concat(q.rows.map((r) => r.n)); } catch (e) { /* the log names still count */ }
+    res.json({ success: true, ...rep, mapping: await A.mapping(names) });
+  } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+});
+app.post('/api/admin/am-request/mode', requireAdmin, rateLimit(10, 60000), async (req, res) => {
+  try { res.json({ success: true, mode: await require('./lib/am-request').setMode(String((req.body || {}).mode || '')) }); } catch (e) { res.status(e.status || 500).json({ success: false, error: e.message }); }
 });
 // Batch 417: Expert sources folder (Settings > Expert library): status, set the folder, check now
 app.get('/api/admin/expert-sources', requireAdmin, async (req, res) => {

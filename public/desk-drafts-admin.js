@@ -118,6 +118,7 @@
       </div>
       <div class="ddm-rck"></div>
       <div class="ddm-obt"></div>
+      <div class="ddm-amr"></div>
       ${reportView(rp, rd)}
       ${rp && !rp.error ? learnCard(rp.learning) : ''}
       <div class="sc-grid sc-g3">
@@ -168,6 +169,7 @@
     root.querySelectorAll('.ddm-rdays button').forEach((b) => b.addEventListener('click', () => { store.set('rdays', b.dataset.d); renderDrafts(root); }));
     if (window.renderRosterCheck) window.renderRosterCheck(root.querySelector('.ddm-rck'), { cls: 'stg-card' }); // Batch 420
     if (window.renderObTag) window.renderObTag(root.querySelector('.ddm-obt'), { cls: 'stg-card' }); // Batch 440
+    if (window.renderAmRequest) window.renderAmRequest(root.querySelector('.ddm-amr'), { cls: 'stg-card' }); // Batch 442
     root.querySelector('.ddm-pause').addEventListener('click', async (e) => { e.target.disabled = true; try { await api('/api/admin/desk-drafts/settings', { paused: !S.paused }); toast(S.paused ? 'Drafts resumed' : 'Drafts paused', 'success'); } catch (x) { toast(x.message, 'error'); } renderDrafts(root); });
     // Batch 348: the agent picker is a grid of selectable cards with a count, Select all and Clear
     const agentsBox = root.querySelector('.ddm-pick');
