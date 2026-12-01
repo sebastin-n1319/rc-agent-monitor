@@ -804,7 +804,8 @@ const deskLifecycle = require('./lib/desk-lifecycle');
           dm: dmMod.available() ? (o) => dmMod.sendBotDM(o) : null };
         gf.setDB(db); gf.setDeps(Object.assign({ ai: require('./lib/ai'), investigate: require('./lib/expert-investigate'), saveNote: (id, b, by) => expert.saveNote(id, b, by),
           admins: () => new Promise((rs) => db.all(`SELECT email FROM app_roles WHERE role = 'admin'`, [], (e, r) => rs(e ? [] : (r || []).map(x => String(x.email).toLowerCase())))) }, deps));
-        sq.setDB(db); sq.setDeps(deps);
+        // Batch 444: report and analytics answers are for admins only, scheduled questions included
+        sq.setDB(db); sq.setDeps(Object.assign({}, deps, { ask: async (o) => expert.ask(Object.assign({}, o, { insights: o && o.email ? (await getRoleForEmail(o.email).catch(() => null)) === 'admin' : false })) }));
         await gf.initSchema(); await sq.initSchema();
         { const rs = require('./lib/expert-research'); rs.setDB(db); await rs.initSchema(); }
         expert.setDeps({ onGap: (g) => { gf.enqueue(g).catch(e => console.warn('expert gap queue:', e.message)); } });
@@ -2670,6 +2671,7 @@ async function expertReportRun(req, q) {
   if (!q || /(?:#\s?|ticket\s*(?:no\.?|number|id)?\s*#?)\d{5,7}\b/i.test(q)) return null;
   if (!REPORT_RE.test(q) && !UNACT_RE.test(q)) return null;
   const c = await auditCtx(req); if (!c.access) return null;
+  if (!(await isAdminSession(req).catch(() => false))) return null; // Batch 444: reports are for admins only (Expert then says so)
   const t0 = Date.now();
   if (UNACT_RE.test(q)) {
     const rep = await require('./lib/ticket-hygiene').latest();
