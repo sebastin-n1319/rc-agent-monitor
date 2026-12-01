@@ -8,9 +8,11 @@ const AGENTS = { data: [
   { id: '22', zuid: '7002', name: 'Kate Wilson', emailId: 'kate@x.test', status: 'ACTIVE' },
   { id: '23', zuid: '7003', name: 'Ronnie G', emailId: 'ronnie@x.test', status: 'ACTIVE' },
   { id: '24', zuid: '7004', name: 'Anold Fernandes', status: 'ACTIVE' },
+  { id: '25', zuid: '7005', name: 'Molly Selene', emailId: 'molly@x.test', status: 'ACTIVE' },
+  { id: '26', zuid: '7006', name: 'Mike Norris', emailId: 'mike@x.test', status: 'ACTIVE' },
 ] };
 let THREADS = [], FULL = {}, COMMENTS = [], AI = null, POSTS = [];
-const crmOf = (csm, managers) => ({ facts: { csm, managers: managers || [] }, header: {}, account: { name: 'iRefract' } });
+const crmOf = (csm, managers, more) => Object.assign({ facts: Object.assign({ csm, managers: managers || [] }, (more && more.facts) || {}), header: {}, account: { name: 'iRefract' } }, (more && more.top) || {});
 const tk = (o) => Object.assign({ id: 't9', ticketNumber: '434783', assignee: { firstName: 'Anold', lastName: 'Fernandes', emailId: 'anold@x.test' } }, o);
 const th = (id, dir, summary, author, at) => ({ id, direction: dir, summary, author: author || { name: dir === 'in' ? 'Client' : 'Anold Fernandes' }, createdTime: at || '2026-11-30T22:3' + id + ':00Z' });
 
@@ -109,5 +111,24 @@ describe('Account manager requests (Batch 442)', () => {
     const h = await A.draftHint('t14');
     expect(h).toMatch(/account manager has been looped in and will reach out/);
     expect(h).toMatch(/1 to 3 PM MST/);
+  });
+
+  it('Batch 443: checks the CSM POD against the deal, and escalated clients go to the escalation manager', async () => {
+    const W = async (crm) => (await A.whoToTag(crm));
+    let w = await W(crmOf('Molly Selene', [], { facts: { pod: "Molly's POD" } }));
+    expect(w.people.map((p) => p.name)).toEqual(['Molly Selene']); expect(w.note).toBe('');
+    w = await W(crmOf('Gareth Perry', [], { facts: { pod: "Molly's POD" } }));
+    expect(w.people.map((p) => p.name)).toEqual(['Molly Selene', 'Gareth Perry']); expect(w.note).toMatch(/both are tagged/);
+    w = await W(crmOf('', [], { facts: { pod: "Molly's POD" } }));
+    expect(w.people.map((p) => p.name)).toEqual(['Molly Selene']);
+    w = await W(crmOf('Kate Wilson', [], { facts: { pod: 'Pod B' } }));
+    expect(w.people.map((p) => p.name)).toEqual(['Kate Wilson']);
+    w = await W(crmOf('Molly Selene', [], { facts: { pod: "Molly's POD", escOwner: 'Mike Norris - Escalation Manager' } }));
+    expect(w.people).toMatchObject([{ name: 'Mike Norris', zuid: '7006', role: 'escalation manager' }]);
+    w = await W(crmOf('Molly Selene', [], { top: { escAlert: { tier: '1' } } }));
+    expect(w.people).toEqual([]); expect(w.how).toMatch(/escalated/);
+    w = await W(crmOf('Molly Selene', [], { top: { sharedEmail: ['A', 'B'] } }));
+    expect(w.people).toEqual([]); expect(w.note).toMatch(/not confirmed/);
+    expect((await W(null)).people).toEqual([]);
   });
 });
