@@ -835,7 +835,7 @@ const deskLifecycle = require('./lib/desk-lifecycle');
         // Batch 319: drafts for tickets already waiting on the drafting agents (new, reassigned, web or chat), every 10 minutes in work hours.
         setTimeout(() => { const aw = async () => { if (!inWorkHours()) return; try { const owners = await expertDraftOwners(); const r = await xd.autoWaiting({ ownerIds: owners }); if (r && r.started && r.started.length) console.log('📝 Expert drafts for waiting tickets:', r.started.map((x) => x.number).join(', ')); } catch (e) { console.warn('expert auto waiting:', e.message); } }; setInterval(aw, 10 * 60 * 1000); setTimeout(aw, 60 * 1000); }, 3 * 60 * 1000);
         setTimeout(() => xd.recover().then((r) => { if (r.requeued || r.closed) console.log('♻️ Expert drafts after restart:', JSON.stringify(r)); }).catch((e) => console.warn('expert draft recover:', e.message)), 30 * 1000);
-        setTimeout(() => { const sw = () => xd.sweep().then((r) => { if (r && (r.removed || r.failed)) console.log('🧹 Expert drafts:', JSON.stringify(r)); }).catch((e) => console.warn('expert draft sweep:', e.message)); sw(); setInterval(sw, 5 * 60 * 1000); }, 2 * 60 * 1000); }
+        setTimeout(() => { let swLast = 0; const sw = () => { if (!require('./lib/aria-data').chatHours() && Date.now() - swLast < 30 * 60e3) return; swLast = Date.now(); return xd.sweep().then((r) => { if (r && (r.removed || r.failed)) console.log('🧹 Expert drafts:', JSON.stringify(r)); }).catch((e) => console.warn('expert draft sweep:', e.message)); }; sw(); setInterval(sw, 5 * 60 * 1000); }, 2 * 60 * 1000); } // Batch 455: every 30 minutes outside chat hours
       // Batch 335: the Expert library (maintained topic pages). Built and refreshed once a day outside work hours (a first
       // build runs 10 minutes after the first start), with a weekly health check.
       { const lib = require('./lib/expert-library'); lib.setDB(db); await lib.initSchema().catch((e) => console.warn('expert library schema:', e.message)); lib.setDeps({ ai: require('./lib/ai'), expert: require('./lib/expert') });
@@ -858,7 +858,7 @@ const deskLifecycle = require('./lib/desk-lifecycle');
         amr.setDeps({ ai: require('./lib/ai'), resolveChatId: async (em) => { const a = (await getMonitoredAgents().catch(() => [])).find(x => (x.email || '').toLowerCase() === em && x.chat_id); return (a && a.chat_id) || await getGoogleSubForEmail(em).catch(() => null); } });
         setInterval(() => { amr.chatTick().then((r) => { if (r && r.sent) console.log('📅 AM request Chat alerts sent:', r.sent); }).catch((e) => console.warn('am request chat:', e.message)); }, 5 * 60 * 1000); }
       { const dn = require('./lib/ticket-doc-note'); dn.setDB(db); await dn.initSchema().catch((e) => console.warn('doc notes schema:', e.message)); dn.setDeps({ ai: require('./lib/ai'), expert: require('./lib/expert') });
-        setTimeout(() => { const t = async () => { if (!inWorkHours() || !require('./lib/expert-desk-draft').canWrite()) return; try { const owners = (await cacheWrap('desk-t1-agents', 10 * 60 * 1000, () => deskT1Agents())).map((a) => a.id); const r = await dn.sweep({ ownerIds: owners }); if (r && (r.created || r.updated || r.errors)) console.log('🗒️ Ticket notes:', JSON.stringify(r)); } catch (e) { console.warn('doc notes sweep:', e.message); } }; t(); setInterval(t, 5 * 60 * 1000); }, 4 * 60 * 1000); }
+        setTimeout(() => { const t = async () => { if (!inWorkHours() || !require('./lib/expert-desk-draft').canWrite()) return; try { const t1 = await cacheWrap('desk-t1-agents', 10 * 60 * 1000, () => deskT1Agents()); const r = await dn.sweep({ ownerIds: t1.map((a) => a.id), ownerNames: t1.map((a) => a.name) }); if (r && (r.created || r.updated || r.errors)) console.log('🗒️ Ticket notes:', JSON.stringify(r)); } catch (e) { console.warn('doc notes sweep:', e.message); } }; t(); setInterval(t, 5 * 60 * 1000); }, 4 * 60 * 1000); }
       { const au = require('./lib/ai-usage'); au.setDB(db); await au.initSchema().catch((e) => console.warn('ai usage schema:', e.message)); }
       { const ft = require('./lib/fw-trial'); ft.setDB(db); await ft.initSchema().catch((e) => console.warn('fw trial schema:', e.message)); }
       { const ow = require('./lib/outage-watch'); ow.setDB(db); await ow.initSchema(); ow.setDeps({ query: (sql, n) => require('./lib/aditkb-service').query(sql, n) });
@@ -2760,7 +2760,7 @@ app.post('/api/admin/ob-tag/mode', requireAdmin, rateLimit(10, 60000), async (re
 });
 // Batch 453: Zoho API calls by API, route and the part of the tool that made them (?day=YYYY-MM-DD, CT)
 app.get('/api/admin/api-meter', requireAdmin, rateLimit(20, 60000), async (req, res) => {
-  try { const d = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.day || '')) ? String(req.query.day) : undefined; res.json({ success: true, ...(await require('./lib/api-meter').report({ day: d })) }); } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+  try { const d = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.day || '')) ? String(req.query.day) : undefined; res.json({ success: true, ...(await require('./lib/api-meter').report({ day: d })), aria: require('./lib/aria-data').stats }); } catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });
 // Batch 442: account manager requests. GET: mode, log, and how account managers map to Desk agents and Chat.
 app.get('/api/admin/am-request', requireAdmin, rateLimit(10, 60000), async (req, res) => {
@@ -9539,7 +9539,7 @@ app.get('/api/live-floor/now', requireAuth, async (req, res) => {
 
 // Batch 184: availability dots on the agent dashboard. Four per agent, green when online, red when offline:
 // Availability (the Zoho Desk Online/Offline toggle), RC (ready for queue calls), Desk (ticket assignment status)
-// and Chat (SalesIQ operator status). Desk is read live every 60 seconds; RC and chat come from data already polled.
+// and Chat (SalesIQ operator status). Desk and chat are read every 3 minutes in chat hours (Batch 455); RC come from data already polled.
 let _deskAvail = { at: 0, data: {}, error: null }, _deskAgentEmails = { at: 0, map: {} };
 async function deskAgentEmailMap() {
   if (Date.now() - _deskAgentEmails.at < 3600e3 && Object.keys(_deskAgentEmails.map).length) return _deskAgentEmails.map;
@@ -9553,8 +9553,11 @@ async function deskAgentEmailMap() {
   _deskAgentEmails = { at: Date.now(), map };
   return map;
 }
+// Batch 455: agent status is read every 3 minutes in chat hours (Mon to Fri, 7 AM to 7 PM CT) and every 30 minutes
+// outside them, instead of every minute, to save Desk and SalesIQ API calls.
+function statusTtl(ms) { return require('./lib/aria-data').chatHours() ? ms : 30 * 60e3; }
 async function deskAvailabilityByEmail() {
-  if (Date.now() - _deskAvail.at < 60000) return _deskAvail;
+  if (Date.now() - _deskAvail.at < statusTtl(3 * 60e3)) return _deskAvail;
   const desk = require('./lib/desk-service');
   if (!desk.isConfigured()) return (_deskAvail = { at: Date.now(), data: {}, error: 'Zoho Desk is not set up', raw: null });
   const data = {}, errors = []; let raw = null, ids = {};
@@ -9592,7 +9595,7 @@ async function deskAvailabilityByEmail() {
 // SalesIQ: the operators' live status, read straight from SalesIQ every 45 seconds (the change log is only the fallback).
 let _siqOps = { at: 0, data: {}, error: null, raw: null };
 async function chatStatusByEmail() {
-  if (Date.now() - _siqOps.at < 45000) return _siqOps;
+  if (Date.now() - _siqOps.at < statusTtl(3 * 60e3)) return _siqOps;
   if (!salesiqService.isConfigured()) return (_siqOps = { at: Date.now(), data: {}, error: 'SalesIQ is not set up', raw: null });
   try {
     const ops = await salesiqService.fetchOperators(), data = {};
