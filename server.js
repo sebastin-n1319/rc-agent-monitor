@@ -8747,11 +8747,28 @@ async function fetchTicketHistoryItems(ticketId, maxPages = 4) {
 // the background, changed tickets jump the queue) and stores team changes
 // and other updates made by monitored agents. Budgeted per tick.
 const DESK_HISTORY_BUDGET_PER_TICK = Number(process.env.DESK_HISTORY_BUDGET) || 200;
+// Batch 454 (Desk API credits): the live metrics and history reads cover only our own agents' tickets (T1 and Adit Pay):
+// owned, created or once owned by one of them, or on one of our teams. Cached 10 minutes.
+let _lcScope = { at: 0, v: null };
+async function lifecycleScope() {
+  if (_lcScope.v && Date.now() - _lcScope.at < 600000) return _lcScope.v;
+  try {
+    const agents = await WSX.unscoped(() => getMonitoredAgents()).catch(() => []);
+    const emails = [...new Set(agents.map((a) => String(a.email || '').toLowerCase()).filter(Boolean))];
+    const names = agents.map((a) => a.name).filter(Boolean);
+    try { for (const r of await roster.listAgents({ includeRelieved: true })) { if (r.pseudo) names.push(r.pseudo); if (r.full_name) names.push(r.full_name); } } catch (e) { /* names from the monitored list */ }
+    let agentIds = []; try { const m = await deskAgentEmailMap(); agentIds = Object.keys(m).filter((id) => emails.includes(String(m[id] || '').toLowerCase())); } catch (e) { /* by email and name only */ }
+    const teamIds = [String(process.env.EXPERT_T1_TEAM_ID || '197800000052125116')]; try { const t = WSX.deskTeam('aditpay'); if (t) teamIds.push(String(t)); } catch (e) { /* T1 only */ }
+    if (!emails.length) return null; // no roster: keep the old behaviour rather than read nothing
+    _lcScope = { at: Date.now(), v: { emails, names, agentIds, teamIds } };
+  } catch (e) { return _lcScope.v; }
+  return _lcScope.v;
+}
 async function runHistoryPhase(budget) {
   if (!deskService.isConfigured()) return { done: 0, errors: 0 };
   const { emails, agentNames } = await deskLifecycleAgentRoster();
   if (!emails.length) return { done: 0, errors: 0 };
-  const cands = await deskLifecycle.historyCandidates(budget);
+  const cands = await deskLifecycle.historyCandidates(budget, await lifecycleScope());
   const teamNameById = await deskLifecycle.teamNameMap();
   let done = 0, errors = 0, lastError = null;
   for (const c of cands) {
@@ -8778,7 +8795,7 @@ async function runHistoryPhase(budget) {
 async function runMetricsRefreshPhase(budget) {
   let metricsRefreshed = 0, metricsErrors = 0, lastMetricsError = null;
   if (budget <= 0) return { metricsRefreshed, metricsErrors, lastMetricsError };
-  const candidates = await deskLifecycle.getMetricsRefreshCandidates(budget);
+  const candidates = await deskLifecycle.getMetricsRefreshCandidates(budget, await lifecycleScope());
   for (const t of candidates) {
     try {
       const m = await deskService.fetchTicketMetrics(t.ticket_id);
