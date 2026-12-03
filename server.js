@@ -2,6 +2,7 @@ require('dotenv').config();
 // Speed: sqlite queries, gzip and file reads share libuv's thread pool (4 by default); a few slow queries used to
 // stall every page. Must be set before the first async I/O.
 if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = '16';
+require('./lib/api-meter').install(); // Batch 453: counts every Zoho API call by route and by the part of the tool that made it
 const express = require('express');
 const ai = require('./lib/ai'); // Session 46: shared OpenAI client
 const _ticketAiCache = ai.makeCache(400);
@@ -851,6 +852,7 @@ const deskLifecycle = require('./lib/desk-lifecycle');
       { const sg = require('./lib/storage-guard'); sg.setDB(db); setTimeout(() => sg.guard({ volumeUsage: require('./database').volumeUsage, archive: require('./archive-service').runArchive }).then((r) => console.log('🗄️ Storage guard (start):', JSON.stringify(r))).catch((e) => console.warn('storage guard:', e.message)), 3 * 60 * 1000); }
       // Batch 328: documentation notes on every T1 ticket (first note, then one case update note kept current).
       { const obt = require('./lib/ob-tag'); obt.setDB(db); await obt.initSchema().catch((e) => console.warn('ob tag schema:', e.message)); } // Batch 440
+      { const am = require('./lib/api-meter'); await am.initSchema(db).catch((e) => console.warn('api meter schema:', e.message)); setInterval(() => am.flush().catch(() => {}), 10 * 60 * 1000); } // Batch 453
       // Batch 442: account manager requests on T1 tickets (tag the AM in the case note, alert the escalation Chat space)
       { const amr = require('./lib/am-request'); amr.setDB(db); await amr.initSchema().catch((e) => console.warn('am request schema:', e.message));
         amr.setDeps({ ai: require('./lib/ai'), resolveChatId: async (em) => { const a = (await getMonitoredAgents().catch(() => [])).find(x => (x.email || '').toLowerCase() === em && x.chat_id); return (a && a.chat_id) || await getGoogleSubForEmail(em).catch(() => null); } });
@@ -2755,6 +2757,10 @@ app.get('/api/admin/ob-tag', requireAdmin, rateLimit(10, 60000), async (req, res
 });
 app.post('/api/admin/ob-tag/mode', requireAdmin, rateLimit(10, 60000), async (req, res) => {
   try { res.json({ success: true, mode: await require('./lib/ob-tag').setMode(String((req.body || {}).mode || '')) }); } catch (e) { res.status(e.status || 500).json({ success: false, error: e.message }); }
+});
+// Batch 453: Zoho API calls by API, route and the part of the tool that made them (?day=YYYY-MM-DD, CT)
+app.get('/api/admin/api-meter', requireAdmin, rateLimit(20, 60000), async (req, res) => {
+  try { const d = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.day || '')) ? String(req.query.day) : undefined; res.json({ success: true, ...(await require('./lib/api-meter').report({ day: d })) }); } catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });
 // Batch 442: account manager requests. GET: mode, log, and how account managers map to Desk agents and Chat.
 app.get('/api/admin/am-request', requireAdmin, rateLimit(10, 60000), async (req, res) => {
