@@ -13,12 +13,11 @@ describe('Batch 455: Aria reads before Zoho', () => {
     A.setDeps({ ariaOn: () => true, aria: async () => reply(['a', 'b'], [[1, 'x']]) });
     expect(await A.query('select 1')).toEqual([{ a: 1, b: 'x' }]);
   });
-  it('leaves Aria alone for 2 minutes after it cannot be reached', async () => {
+  it('leaves Aria alone for 2 minutes after three failures in a row', async () => {
     let n = 0;
     A.setDeps({ ariaOn: () => true, aria: async () => { n++; throw new Error('timeout'); } });
-    expect(await A.query('select 1')).toBe(null);
-    expect(await A.query('select 1')).toBe(null);
-    expect(n).toBe(1);
+    for (let i = 0; i < 5; i++) expect(await A.query('select 1')).toBe(null);
+    expect(n).toBe(3);
   });
   it('a query error is not an outage', async () => {
     let n = 0;
