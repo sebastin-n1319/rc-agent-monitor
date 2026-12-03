@@ -83,7 +83,7 @@ const TABS = [
   { name: 'Break Events',     headers: ['ID','Username','Email','Role','Action','Action Label','Note','Created At','Notified','Notify Status'] },
   { name: 'Call Logs',        headers: ['Agent ID','Agent Name','Call ID','Direction','Result','Duration (s)','Ring Duration (s)','Hold Duration (s)','From Number','To Number','Queue Name','Start Time'] },
   { name: 'Login Logs',       headers: ['ID','Username','Email','Role','IP','Location','System Info','Logged In At'] },
-  { name: 'Expert Log',       headers: ['ID','Asked At (UTC)','Agent','Mode','Module','Question','Confidence','Found','Verified','Vote','Time (ms)'] },
+  { name: 'Expert Log',       headers: ['ID','Asked At (UTC)','Agent','Mode','Module','Question','Confidence','Found','Verified','Vote','Time (ms)','Answer'] },
   { name: 'AI Usage',         headers: ['Day (CT)','Feature','Model','Calls','Input tokens','Output tokens','Cache read','Cache write','Cost (USD)'] },
 ];
 
@@ -181,12 +181,22 @@ async function archiveLoginLogs(db, sheets, cutoffDays = 30) {
   return count;
 }
 
+// Batch 452: the answer itself goes to the sheet too (its headline, the answer and the steps, up to 4,000 characters), so an
+// archived question still shows what Expert said.
+function answerText(json) {
+  let a = null; try { a = JSON.parse(json || 'null'); } catch (e) { return String(json || '').slice(0, 4000); }
+  if (!a || typeof a !== 'object') return '';
+  const b = a.brief || {};
+  return [b.bottom_line, (b.found || []).join(' | '), a.answer, (a.steps || []).join(' | '), b.reply].filter(Boolean).join('\n').slice(0, 4000);
+}
 // Batch 342: Expert questions older than 90 days that nobody marked helpful (helpful ones stay: Expert learns from them)
 async function archiveExpertLog(db, sheets, cutoffDays = 90) {
-  const rows = await dbAll(db, `SELECT id, created_at, email, mode, module, question, confidence, found, verified, vote, ms FROM expert_log
+  const rows = await dbAll(db, `SELECT id, created_at, email, mode, module, question, confidence, found, verified, vote, ms, answer_json FROM expert_log
      WHERE created_at < datetime('now',?) AND COALESCE(vote, 0) != 1 ORDER BY id ASC LIMIT 5000`, [`-${cutoffDays} days`]).catch(() => []);
   if (!rows.length) return 0;
-  const data = rows.map(r => [r.id, r.created_at || '', r.email || '', r.mode || '', r.module || '', String(r.question || '').slice(0, 1000), r.confidence || '', r.found || 0, r.verified || 0, r.vote == null ? '' : r.vote, r.ms || 0]);
+  const data = rows.map(r => [r.id, r.created_at || '', r.email || '', r.mode || '', r.module || '', String(r.question || '').slice(0, 1000), r.confidence || '', r.found || 0, r.verified || 0, r.vote == null ? '' : r.vote, r.ms || 0, answerText(r.answer_json)]);
+  // the tab may predate the Answer column: its header row is written again (same headers plus Answer)
+  try { const t = TABS.find((x) => x.name === 'Expert Log'); await sheets.spreadsheets.values.update({ spreadsheetId: SHEET_ID, range: `'Expert Log'!A1`, valueInputOption: 'RAW', requestBody: { values: [t.headers] } }); } catch (e) { /* headers are cosmetic */ }
   const count = await appendRows(sheets, 'Expert Log', data);
   await dbRun(db, `DELETE FROM expert_log WHERE id IN (${rows.map(() => '?').join(',')})`, rows.map(r => r.id));
   return count;
@@ -248,7 +258,7 @@ async function runArchive(force = false) {
     results.break_events    = await archiveBreakEvents(db, sheets, 60);
     results.call_logs       = await archiveCallLogs(db, sheets, 45); // Batch 342: same as CALL_LOGS_RETENTION_DAYS, so archiving never removes call logs reports still read
     results.login_logs      = await archiveLoginLogs(db, sheets, 30);
-    results.expert_log      = await archiveExpertLog(db, sheets, 90);
+    results.expert_log      = await archiveExpertLog(db, sheets, Number(process.env.EXPERT_LOG_KEEP_DAYS || 60)); // Batch 452: 60 days on the volume (was 90); older ones live in the sheet
     results.ai_usage        = await exportAiUsage(db, sheets);
 
     // Batch 342: no VACUUM here. On a nearly full volume a VACUUM needs about the database's size in free disk and fails
