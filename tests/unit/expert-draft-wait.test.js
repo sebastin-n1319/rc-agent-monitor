@@ -8,8 +8,8 @@ describe('Expert drafts wait before drafting (Batch 423)', () => {
   afterAll(() => { process.env = { ...env }; });
   const T = { ticketNumber: '440001', teamId: '197800000052125116', status: 'Open', statusType: 'Open', channel: 'Email', email: 'dr@x.com', subject: 'Texts not sending', assigneeId: '111', lastThread: { direction: 'in' } };
   const ev = (id) => ({ eventType: 'Ticket_Thread_Add', payload: { ticketId: id, direction: 'in', channel: 'EMAIL', fromEmailAddress: 'Dr <dr@x.com>' } });
-  it('defaults to 15 minutes and can be switched off', () => {
-    delete process.env.EXPERT_DRAFT_WAIT_MIN; expect(xd.DRAFT_WAIT()).toBe(15 * 60000);
+  it('defaults to 25 minutes (Batch 459) and can be switched off', () => {
+    delete process.env.EXPERT_DRAFT_WAIT_MIN; expect(xd.DRAFT_WAIT()).toBe(25 * 60000);
     process.env.EXPERT_DRAFT_WAIT_MIN = '0'; expect(xd.DRAFT_WAIT()).toBe(0);
   });
   it('waits, then skips the draft when an agent replied in the meantime', async () => {

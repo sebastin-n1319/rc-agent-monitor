@@ -27,8 +27,10 @@ describe('ticket documentation notes (Batch 328)', () => {
     expect(writes[1].cm).toBeFalsy();
     expect(writes[1].html).toMatch(/Case update/);
     expect(writes[1].html).not.toMatch(/Client Name/);
-    // an agent adds their own note: the same update note is edited
+    // Batch 459: an agent's note alone does not rewrite the note; the next message does, and the same update note is edited
     comments.push({ id: 'agent1', content: 'Called the office, left a voicemail.' });
+    expect((await dn.touch('1978000555')).skipped).toBe('no change');
+    threads = threads.concat([{ id: 't3', direction: 'out', status: 'SUCCESS' }]);
     const r3 = await dn.touch('1978000555');
     expect(r3.updated).toBe(true);
     expect(writes[2].cm).toBe(writes[1].cm || 'c2');
