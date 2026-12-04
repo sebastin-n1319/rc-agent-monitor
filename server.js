@@ -9556,8 +9556,17 @@ async function deskAgentEmailMap() {
 // Batch 455: agent status is read every 3 minutes in chat hours (Mon to Fri, 7 AM to 7 PM CT) and every 30 minutes
 // outside them, instead of every minute, to save Desk and SalesIQ API calls.
 function statusTtl(ms) { return require('./lib/aria-data').chatHours() ? ms : 30 * 60e3; }
+// Batch 457: one read is shared by every page asking at the same time, only the Support department (where the T1 and
+// Adit Pay teams are) is paged, and paging stops once every monitored agent (both workspaces) has been found.
+let _deskAvailRun = null, _deskAvailAll = 0;
+const DESK_SUPPORT_DEPT = () => String(process.env.DESK_SUPPORT_DEPT_ID || '197800000000006907');
 async function deskAvailabilityByEmail() {
   if (Date.now() - _deskAvail.at < statusTtl(3 * 60e3)) return _deskAvail;
+  if (_deskAvailRun) return _deskAvailRun;
+  _deskAvailRun = deskAvailabilityRead().finally(() => { _deskAvailRun = null; });
+  return _deskAvailRun;
+}
+async function deskAvailabilityRead() {
   const desk = require('./lib/desk-service');
   if (!desk.isConfigured()) return (_deskAvail = { at: Date.now(), data: {}, error: 'Zoho Desk is not set up', raw: null });
   const data = {}, errors = []; let raw = null, ids = {};
@@ -9571,7 +9580,10 @@ async function deskAvailabilityByEmail() {
     const cur = data[email] || {};
     data[email] = { presence: cur.presence === 'ONLINE' ? 'ONLINE' : (presence || cur.presence || null), mail: cur.mail === 'ONLINE' ? 'ONLINE' : (mail || cur.mail || null) };
   };
-  const readDept = async (dept) => {
+  let wanted = new Set();
+  try { wanted = new Set((await WSX.unscoped(() => getMonitoredAgents())).map((a) => String(a.email || '').toLowerCase()).filter(Boolean)); } catch (e) { /* read every page */ }
+  const allFound = () => wanted.size > 0 && [...wanted].every((em) => data[em]);
+  const readDept = async (dept, stopEarly) => {
     // Zoho returns 50 agents per page whatever limit is asked for: keep reading while hasMore says so.
     for (let from = 0, pages = 0; pages < 60; pages++) {
       const r = await desk.fetchRaw(`/agentAvailability?departmentId=${dept}&include=presenceStatus,mailStatus,chatStatus,phoneStatus&limit=50&from=${from}`);
@@ -9579,10 +9591,17 @@ async function deskAvailabilityByEmail() {
       if (!raw && list[0]) raw = list[0];
       list.forEach(add);
       if (!r || !list.length || String(r.hasMore) !== 'true') break;
+      if (stopEarly && allFound()) break;
       from += list.length;
     }
   };
-  try { await readDept(-1); } catch (e) { errors.push('all departments: ' + String(e.message).slice(0, 160)); }
+  try { await readDept(DESK_SUPPORT_DEPT(), true); } catch (e) { errors.push('support: ' + String(e.message).slice(0, 160)); }
+  if (!Object.keys(data).length) { try { await readDept(-1, false); } catch (e) { errors.push('all departments: ' + String(e.message).slice(0, 160)); } }
+  else if (!allFound()) {
+    // A monitored agent outside Support: every department is read at most every 30 minutes; in between, their last status is kept.
+    if (Date.now() - _deskAvailAll > 30 * 60e3) { _deskAvailAll = Date.now(); try { await readDept(-1, true); } catch (e) { errors.push('all departments: ' + String(e.message).slice(0, 160)); } }
+    else for (const em of wanted) if (!data[em] && _deskAvail.data && _deskAvail.data[em]) data[em] = _deskAvail.data[em];
+  }
   // Fall back to each department when "all departments" is refused or comes back empty.
   if (!Object.keys(data).length) {
     let depts = [];
