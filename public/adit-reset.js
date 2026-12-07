@@ -32,6 +32,7 @@
     'chat-reports.css', // Session 50
     'custom-reports.css', // Batch 225: Tickets > Reports
     't1-alerts.css', // Session 51
+    't1-report.css', // Batch 466: T1 report panel
     'alert-hub.css', // Session 53
     'access-control.css', // Session 58
     'illus.css', // Session 63
