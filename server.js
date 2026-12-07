@@ -2792,15 +2792,17 @@ app.get('/api/next-agent', rateLimit(300, 60000), async (req, res) => {
   const key = String(process.env.NEXT_AGENT_KEY || '').trim(), got = String(req.headers['x-key'] || '');
   let ok = false;
   try { const c = require('crypto'); ok = key.length >= 16 && got.length === key.length && c.timingSafeEqual(Buffer.from(got), Buffer.from(key)); } catch (e) { ok = false; }
-  if (!ok) return res.status(401).json({ agentId: null, error: 'unauthorized' });
+  const NA = require('./lib/next-agent'), t0 = Date.now(), q0 = req.query || {};
+  if (!ok) { NA.logCall({ status: 401, ticket: q0.ticket, note: got ? 'a key was sent but it is not the right one' : 'no X-Key header was sent' }); return res.status(401).json({ agentId: null, error: 'unauthorized' }); }
   try {
     const q = req.query || {}, cap = Math.max(1, Math.min(200, Number(q.cap) || 25));
     const eligible = String(q.eligible || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 100);
     // Batch 471: a hard 3 second deadline. Past it the answer is a 503, so the helper uses its own pick and nothing hangs.
     let timer; const late = new Promise((_, rej) => { timer = setTimeout(() => rej(Object.assign(new Error('Took too long, use your own pick'), { status: 503 })), 2800); });
     const r = await Promise.race([require('./lib/next-agent').nextAgent({ eligible, cap, ticket: String(q.ticket || ''), dry: /^(1|true|yes)$/i.test(String(q.dry || '')) }), late]).finally(() => clearTimeout(timer));
+    NA.logCall({ status: 200, ticket: q.ticket, dry: /^(1|true|yes)$/i.test(String(q.dry || '')), nEligible: eligible.length, agent: r.name || '', note: r.agentId ? r.reason : 'nobody: ' + r.reason, ms: Date.now() - t0 });
     res.json(r);
-  } catch (e) { res.status(e.status || 500).json({ agentId: null, error: String(e.message || 'error').slice(0, 200) }); }
+  } catch (e) { NA.logCall({ status: e.status || 500, ticket: q0.ticket, note: e.message, ms: Date.now() - t0 }); res.status(e.status || 500).json({ agentId: null, error: String(e.message || 'error').slice(0, 200) }); }
 });
 app.get('/api/admin/next-agent', requireAdmin, rateLimit(30, 60000), async (req, res) => {
   try { res.json({ success: true, ...(await require('./lib/next-agent').status()) }); } catch (e) { res.status(500).json({ success: false, error: e.message }); }

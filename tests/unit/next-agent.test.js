@@ -45,6 +45,14 @@ describe('next agent (Batch 469)', () => {
     R.setDeps({ deskRead: async (p) => /tickets\/search/.test(p) ? { data: [] } : desk()(p) }); await N.rebuild();   // the search skips every ticket this time
     expect((await N.status()).rows.find((r) => r.id === A).count).toBe(before);
   });
+  it('keeps a log of every call, refused ones too, and never stores a key', async () => {
+    await N.logCall({ status: 401, ticket: '1', note: 'a key was sent but it is not the right one' });
+    await N.logCall({ status: 503, ticket: '2', note: 'The counts are not built yet', ms: 5 });
+    await N.logCall({ status: 200, ticket: '3', agent: 'Ann A', note: 'lowest count today', nEligible: 4, ms: 3 });
+    const c = (await N.status()).calls;
+    expect(c.map((x) => x.status)).toEqual([200, 503, 401]);     // newest first
+    expect(JSON.stringify(c)).not.toMatch(/key":/i);
+  });
   it('picks the lowest count, leaves out roster-excluded agents, and does not write anything', async () => {
     const r = await ask({ eligible: [A, B, C, X, '999'], ticket: '5001', dry: true });
     expect(r.agentId).toBe(C); expect(r.name).toBe('Cy C');
