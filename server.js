@@ -852,6 +852,7 @@ const deskLifecycle = require('./lib/desk-lifecycle');
       { const sg = require('./lib/storage-guard'); sg.setDB(db); setTimeout(() => sg.guard({ volumeUsage: require('./database').volumeUsage, archive: require('./archive-service').runArchive }).then((r) => console.log('🗄️ Storage guard (start):', JSON.stringify(r))).catch((e) => console.warn('storage guard:', e.message)), 3 * 60 * 1000); }
       // Batch 328: documentation notes on every T1 ticket (first note, then one case update note kept current).
       { const obt = require('./lib/ob-tag'); obt.setDB(db); await obt.initSchema().catch((e) => console.warn('ob tag schema:', e.message)); } // Batch 440
+      { const tr = require('./lib/t1-report'); tr.setDB(db); await tr.initSchema().catch((e) => console.warn('t1 report schema:', e.message)); setTimeout(() => setInterval(() => tr.tick().catch((e) => console.warn('t1 report:', e.message)), 60 * 1000), 60 * 1000); } // Batch 462: T1 ticket report (dry run until live posting is switched on)
       { const am = require('./lib/api-meter'); await am.initSchema(db).catch((e) => console.warn('api meter schema:', e.message)); setInterval(() => am.flush().catch(() => {}), 10 * 60 * 1000); } // Batch 453
       // Batch 442: account manager requests on T1 tickets (tag the AM in the case note, alert the escalation Chat space)
       { const amr = require('./lib/am-request'); amr.setDB(db); await amr.initSchema().catch((e) => console.warn('am request schema:', e.message));
@@ -2758,6 +2759,19 @@ app.get('/api/admin/ob-tag', requireAdmin, rateLimit(10, 60000), async (req, res
 });
 app.post('/api/admin/ob-tag/mode', requireAdmin, rateLimit(10, 60000), async (req, res) => {
   try { res.json({ success: true, mode: await require('./lib/ob-tag').setMode(String((req.body || {}).mode || '')) }); } catch (e) { res.status(e.status || 500).json({ success: false, error: e.message }); }
+});
+// Batch 462: the T1 ticket report (read only). GET: settings and the last runs. POST settings: schedule, slot size, on/off, live posting.
+// POST run: builds the report now and shows it, never posts.
+app.get('/api/admin/t1-report', requireAdmin, rateLimit(20, 60000), async (req, res) => {
+  try { res.json({ success: true, ...(await require('./lib/t1-report').status()) }); } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+});
+app.post('/api/admin/t1-report/settings', requireAdmin, rateLimit(10, 60000), async (req, res) => {
+  try { const T = require('./lib/t1-report'); const b = req.body || {}; if (b.live === true && !b.confirm) return res.status(400).json({ success: false, error: 'Confirm to switch live posting on' }); res.json({ success: true, settings: await T.saveSettings(b), webhookSet: !!String(process.env.T1_REPORT_WEBHOOK_URL || '').trim() }); }
+  catch (e) { res.status(e.status || 500).json({ success: false, error: e.message }); }
+});
+app.post('/api/admin/t1-report/run', requireAdmin, rateLimit(3, 60000), async (req, res) => {
+  try { const r = await require('./lib/t1-report').runOnce({ dry: true }); res.json({ success: !r.error, ...r, data: undefined, stats: r.data ? { candidates: r.data.candidates, searched: r.data.searched, failed: r.data.failed, apiCalls: r.data.apiCalls, ms: r.data.ms } : null }); }
+  catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });
 // Batch 453: Zoho API calls by API, route and the part of the tool that made them (?day=YYYY-MM-DD, CT)
 app.get('/api/admin/api-meter', requireAdmin, rateLimit(20, 60000), async (req, res) => {
