@@ -1,5 +1,5 @@
 /* Batch 462: T1 ticket report settings. Shows the latest dry run exactly as it would post, lets an admin run it now (never posts),
-   change the hours and slot size, and switch the job on or off and live posting on or off. The webhook lives in the server
+   change the hours and slot size, and switch the job on or off and live posting on or off. Styles live in t1-report.css. The webhook lives in the server
    environment and is never shown. */
 (function () {
   'use strict';
@@ -39,15 +39,6 @@
         act(() => api('/api/admin/t1-report/settings', s.live ? { live: false } : { live: true, confirm: true }), b);
       }
     }));
-  }
-  if (!document.getElementById('t1r-css')) {
-    const st = document.createElement('style'); st.id = 't1r-css';
-    st.textContent = `.t1r{display:grid;gap:10px}.t1r-h,.t1r-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.t1r-h b{font-size:14px}
-.t1r-sub{font-size:12px;color:var(--text3,var(--t3,#8a94a6))}.t1r label{font-size:12px;display:inline-flex;gap:6px;align-items:center}.t1r input,.t1r select{font:inherit;font-size:12px;padding:4px 7px;border:1px solid var(--border,#d0d7e2);border-radius:7px;background:transparent;color:inherit}
-.t1r-btn{font:inherit;font-size:12px;padding:6px 12px;border:1px solid var(--border,#d0d7e2);border-radius:9px;background:transparent;color:inherit;cursor:pointer}.t1r-btn:disabled{opacity:.5;cursor:not-allowed}.t1r-btn:focus-visible{outline:2px solid #f4891f;outline-offset:2px}
-.t1r-pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px}.t1r-pill.ok{background:rgba(43,222,164,.15);color:#13a274}.t1r-pill.warn{background:rgba(251,191,36,.18);color:#b77900}.t1r-pill.bad{background:rgba(248,113,113,.16);color:#d33}
-.t1r-pre{margin:0;max-height:420px;overflow:auto;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre;border:1px solid var(--border,#d0d7e2);border-radius:10px;padding:10px}`;
-    document.head.appendChild(st);
   }
   window.renderT1Report = render;
 })();

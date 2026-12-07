@@ -1,0 +1,16 @@
+/* Batch 464: T1 ticket report panel. Own stylesheet; the message is shown in a true monospace block so the columns line up. */
+.t1r{display:grid;gap:12px}
+.t1r .t1r-h,.t1r .t1r-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.t1r .t1r-h b{font-size:14px}
+.t1r .t1r-sub{font-size:12px;color:var(--text3,var(--t3,#8a94a6))}
+.t1r label{font-size:12px;display:inline-flex;gap:6px;align-items:center}
+.t1r input,.t1r select{font:inherit;font-size:12px;padding:5px 8px;border:1px solid var(--border,#d0d7e2);border-radius:7px;background:transparent;color:inherit;width:auto}
+.t1r .t1r-btn{font:inherit;font-size:12px;padding:6px 12px;border:1px solid var(--border,#d0d7e2);border-radius:9px;background:transparent;color:inherit;cursor:pointer}
+.t1r .t1r-btn:hover:not(:disabled){border-color:#f4891f}
+.t1r .t1r-btn:disabled{opacity:.5;cursor:not-allowed}
+.t1r .t1r-btn:focus-visible{outline:2px solid #f4891f;outline-offset:2px}
+.t1r .t1r-pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px}
+.t1r .t1r-pill.ok{background:rgba(43,222,164,.15);color:#13a274}
+.t1r .t1r-pill.warn{background:rgba(251,191,36,.18);color:#b77900}
+.t1r .t1r-pill.bad{background:rgba(248,113,113,.16);color:#d33}
+.t1r pre.t1r-pre{margin:0;max-height:460px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:12px;line-height:1.5;font-variant-ligatures:none;letter-spacing:0;white-space:pre;tab-size:4;border:1px solid var(--border,#d0d7e2);border-radius:10px;padding:12px 14px;background:rgba(127,127,127,.06)}
