@@ -29,4 +29,16 @@ describe('Expert drafts wait before drafting (Batch 423)', () => {
     expect(xd.hooks()[0].skip).toMatch(/agent already replied.*after the wait/);
     expect(xd.reasonOf('waiting 15 minutes for an agent reply first').kind).toBe('dup');
   });
+  it('keeps a waiting ticket in the database and schedules it again after a restart (Batch 473)', async () => {
+    process.env.EXPERT_DRAFT_WAIT_MIN = '10'; // long: the timer must not fire during the test
+    T.lastThread = { direction: 'in' };
+    const e = ev('1978000500');
+    await xd.handleWebhook(e);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(xd._delayed.has('1978000500')).toBe(true);
+    clearTimeout(xd._delayed.get('1978000500')); xd._delayed.delete('1978000500');   // what a restart does
+    expect(await xd.restoreWaits()).toBe(1);
+    expect(xd._delayed.has('1978000500')).toBe(true);
+    clearTimeout(xd._delayed.get('1978000500')); xd._delayed.delete('1978000500');
+  });
 });
