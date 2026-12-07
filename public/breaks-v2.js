@@ -208,6 +208,8 @@
       <h4>${isToday() ? 'Today' : e(dayLabel())}</h4>
       ${row('RC available', rc ? dur(rc.availSec) : '-', rc ? '' : 'starts at the first Take all calls')}
       ${row('RC unavailable', rc ? dur(rc.unavailSec) : '-')}
+      ${row('Desk available', d.desk ? dur(d.desk.availSec) : '-', d.desk ? 'counted from ' + e(timeOf(d.desk.since)) : 'counting starts at the next Desk read')}
+      ${row('Desk unavailable', d.desk ? dur(d.desk.unavailSec) : '-')}
       ${dayNow && dayNow.scrinOn ? row('scrin.io tracked', d.scrinSec == null ? '-' : dur(d.scrinSec)) : ''}
       ${row('Breaks', `${laneCount(r, 'Break')} (${dur(laneSecs(r, 'Break', 'breakSeconds'))})`)}
       ${row('BRB', `${laneCount(r, 'BRB')} (${dur(laneSecs(r, 'BRB', 'brbSeconds'))})`)}

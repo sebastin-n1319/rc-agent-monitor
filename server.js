@@ -852,6 +852,7 @@ const deskLifecycle = require('./lib/desk-lifecycle');
       { const sg = require('./lib/storage-guard'); sg.setDB(db); setTimeout(() => sg.guard({ volumeUsage: require('./database').volumeUsage, archive: require('./archive-service').runArchive }).then((r) => console.log('🗄️ Storage guard (start):', JSON.stringify(r))).catch((e) => console.warn('storage guard:', e.message)), 3 * 60 * 1000); }
       // Batch 328: documentation notes on every T1 ticket (first note, then one case update note kept current).
       { const obt = require('./lib/ob-tag'); obt.setDB(db); await obt.initSchema().catch((e) => console.warn('ob tag schema:', e.message)); } // Batch 440
+      { const dat = require('./lib/desk-avail-time'); dat.setDB(db); await dat.initSchema().catch((e) => console.warn('desk avail time schema:', e.message)); } // Batch 468
       { const tr = require('./lib/t1-report'); tr.setDB(db); await tr.initSchema().catch((e) => console.warn('t1 report schema:', e.message)); setTimeout(() => setInterval(() => tr.tick().catch((e) => console.warn('t1 report:', e.message)), 60 * 1000), 60 * 1000); } // Batch 462: T1 ticket report (dry run until live posting is switched on)
       { const am = require('./lib/api-meter'); await am.initSchema(db).catch((e) => console.warn('api meter schema:', e.message)); setInterval(() => am.flush().catch(() => {}), 10 * 60 * 1000); } // Batch 453
       // Batch 442: account manager requests on T1 tickets (tag the AM in the case note, alert the escalation Chat space)
@@ -1400,10 +1401,11 @@ app.get('/api/live-floor/day', requireAuth, async (req, res) => {
     const scrin = require('./lib/scrin');
     const [av, monitored, tr] = await Promise.all([availabilityBody(today).catch(() => null), getMonitoredAgents(), scrin.trackedByEmail(Math.floor(startMs / 1000), Math.floor(endMs / 1000))]);
     const data = {};
+    const deskDay = await require('./lib/desk-avail-time').forDay(today).catch(() => ({})); // Batch 468
     for (const a of monitored) {
       const email = String(a.email || '').toLowerCase(); if (!email) continue;
       const x = av && av.data ? av.data[String(a.extension || a.ext || '')] : null;
-      data[email] = { rc: x ? { availSec: x.availSec || 0, unavailSec: x.unavailSec || 0, started: !!x.started } : null, scrinSec: tr.data && tr.data[email] != null ? tr.data[email] : null };
+      data[email] = { rc: x ? { availSec: x.availSec || 0, unavailSec: x.unavailSec || 0, started: !!x.started } : null, scrinSec: tr.data && tr.data[email] != null ? tr.data[email] : null, desk: deskDay[email] || null };
     }
     const out = { success: true, date: today, data, rcSource: av ? av.source : null, scrinOn: !!tr.configured, scrinError: tr.error || null };
     if (req.query.debug && await isAdminSession(req)) out.debug = { scrinSample: scrin.trackedSample(), auditSample: _auditSample };
@@ -9634,6 +9636,7 @@ async function deskAvailabilityRead() {
     for (const d of depts) { try { await readDept(d); } catch (e) { errors.push('dept ' + d + ': ' + String(e.message).slice(0, 120)); break; } }
   }
   _deskAvail = { at: Date.now(), data: Object.keys(data).length ? data : (_deskAvail.data || {}), error: Object.keys(data).length ? null : (errors.join(' | ') || 'Zoho Desk returned no agent availability'), raw };
+  if (Object.keys(data).length) require('./lib/desk-avail-time').record(data, Date.now(), { offHours: !require('./lib/aria-data').chatHours() }).catch((e) => console.warn('desk avail time:', e.message)); // Batch 468: adds up Online/Offline time from reads already made
   return _deskAvail;
 }
 // SalesIQ: the operators' live status, read straight from SalesIQ every 45 seconds (the change log is only the fallback).
