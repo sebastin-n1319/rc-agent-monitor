@@ -853,6 +853,7 @@ const deskLifecycle = require('./lib/desk-lifecycle');
       // Batch 328: documentation notes on every T1 ticket (first note, then one case update note kept current).
       { const obt = require('./lib/ob-tag'); obt.setDB(db); await obt.initSchema().catch((e) => console.warn('ob tag schema:', e.message)); } // Batch 440
       { const dat = require('./lib/desk-avail-time'); dat.setDB(db); await dat.initSchema().catch((e) => console.warn('desk avail time schema:', e.message)); } // Batch 468
+      { const na = require('./lib/next-agent'); na.setDB(db); await na.initSchema().catch((e) => console.warn('next agent schema:', e.message)); setTimeout(() => { na.tick(); setInterval(() => na.tick(), 60 * 1000); }, 25 * 1000); } // Batch 469: next agent service (answers only, never writes to Desk)
       { const tr = require('./lib/t1-report'); tr.setDB(db); await tr.initSchema().catch((e) => console.warn('t1 report schema:', e.message)); setTimeout(() => setInterval(() => tr.tick().catch((e) => console.warn('t1 report:', e.message)), 60 * 1000), 60 * 1000); } // Batch 462: T1 ticket report (dry run until live posting is switched on)
       { const am = require('./lib/api-meter'); await am.initSchema(db).catch((e) => console.warn('api meter schema:', e.message)); setInterval(() => am.flush().catch(() => {}), 10 * 60 * 1000); } // Batch 453
       // Batch 442: account manager requests on T1 tickets (tag the AM in the case note, alert the escalation Chat space)
@@ -2784,6 +2785,23 @@ app.post('/api/admin/t1-report/post-now', requireAdmin, rateLimit(2, 60000), asy
     if (r.skipped) return res.status(409).json({ success: false, error: 'A report is already being built, try again in a minute' });
     res.json({ success: !r.error, error: r.error || undefined, posted: r.posted });
   } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+});
+// Batch 469: next agent. The Desk T1 Assignment Helper asks who should get a new T1 ticket and assigns it itself; this only answers.
+// Needs the header X-Key to equal the environment variable NEXT_AGENT_KEY. The key is never logged or echoed.
+app.get('/api/next-agent', rateLimit(300, 60000), async (req, res) => {
+  const key = String(process.env.NEXT_AGENT_KEY || '').trim(), got = String(req.headers['x-key'] || '');
+  let ok = false;
+  try { const c = require('crypto'); ok = key.length >= 16 && got.length === key.length && c.timingSafeEqual(Buffer.from(got), Buffer.from(key)); } catch (e) { ok = false; }
+  if (!ok) return res.status(401).json({ agentId: null, error: 'unauthorized' });
+  try {
+    const q = req.query || {}, cap = Math.max(1, Math.min(200, Number(q.cap) || 25));
+    const eligible = String(q.eligible || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 100);
+    const r = await require('./lib/next-agent').nextAgent({ eligible, cap, ticket: String(q.ticket || ''), dry: /^(1|true|yes)$/i.test(String(q.dry || '')) });
+    res.json(r);
+  } catch (e) { res.status(e.status || 500).json({ agentId: null, error: String(e.message || 'error').slice(0, 200) }); }
+});
+app.get('/api/admin/next-agent', requireAdmin, rateLimit(30, 60000), async (req, res) => {
+  try { res.json({ success: true, ...(await require('./lib/next-agent').status()) }); } catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });
 // Batch 453: Zoho API calls by API, route and the part of the tool that made them (?day=YYYY-MM-DD, CT)
 app.get('/api/admin/api-meter', requireAdmin, rateLimit(20, 60000), async (req, res) => {
