@@ -1361,33 +1361,32 @@ async function fetchAccountPresenceMapWithRetry(maxRetries = 3) {
   throw lastErr;
 }
 
-async function searchRCUsers(query) {
-  try {
-    let allRecords = [], page = 1;
+// Batch 465: the whole RC directory is cached for 10 minutes (one in-flight load shared), so a search is instant after the first.
+let _rcDir = { at: 0, rows: null, p: null };
+async function loadRCDirectory() {
+  if (_rcDir.rows && Date.now() - _rcDir.at < 10 * 60 * 1000) return _rcDir.rows;
+  if (_rcDir.p) return _rcDir.p;
+  _rcDir.p = (async () => {
+    let all = [], page = 1;
     while (true) {
-      const d = await rcGet('/restapi/v1.0/account/~/extension', {
-        status: 'Enabled', type: 'User', perPage: 200, page
-      });
-      allRecords = allRecords.concat(d.records || []);
+      const d = await rcGet('/restapi/v1.0/account/~/extension', { status: 'Enabled', type: 'User', perPage: 200, page });
+      all = all.concat(d.records || []);
       if (!d.navigation || !d.navigation.nextPage) break;
       page++;
-      await sleep(1200);
+      await sleep(300);
     }
-    const q = query.toLowerCase();
-    return allRecords
-      .filter(r => {
-        const name = (r.name || '').toLowerCase();
-        const ext = (r.extensionNumber || '').toLowerCase();
-        const email = (r.contact && r.contact.email || '').toLowerCase();
-        return name.includes(q) || ext.includes(q) || email.includes(q);
-      })
-      .slice(0, 15)
-      .map(r => ({
-        id: String(r.id), name: r.name,
-        extension: r.extensionNumber,
-        email: r.contact && r.contact.email || ''
-      }));
-  } catch(e) { console.error('❌ searchRCUsers:', e.message); return []; }
+    _rcDir.rows = all.map(r => ({ id: String(r.id), name: r.name || '', extension: r.extensionNumber || '', email: (r.contact && r.contact.email) || '' }));
+    _rcDir.at = Date.now();
+    return _rcDir.rows;
+  })().finally(() => { _rcDir.p = null; });
+  return _rcDir.p;
+}
+async function searchRCUsers(query) {
+  try {
+    const rows = await loadRCDirectory();
+    const q = String(query || '').toLowerCase();
+    return rows.filter(r => r.name.toLowerCase().includes(q) || r.extension.toLowerCase().includes(q) || r.email.toLowerCase().includes(q)).slice(0, 15);
+  } catch(e) { console.error('❌ searchRCUsers:', e.message); return _rcDir.rows ? _rcDir.rows.filter(r => r.name.toLowerCase().includes(String(query || '').toLowerCase())).slice(0, 15) : []; }
 }
 
 async function resolveAgentRcIds() {
