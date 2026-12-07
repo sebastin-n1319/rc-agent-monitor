@@ -40,6 +40,11 @@ describe('next agent (Batch 469)', () => {
     expect(mine['Ann A']).toBe(2);   // t1 (even though it moved away) and t2 once
     expect(mine['Bob B']).toBe(1);   // t4 only: t3 was set by a person
   });
+  it('counts only grow within a day: a later read that misses a ticket does not lose it', async () => {
+    const before = (await N.status()).rows.find((r) => r.id === A).count;
+    R.setDeps({ deskRead: async (p) => /tickets\/search/.test(p) ? { data: [] } : desk()(p) }); await N.rebuild();   // the search skips every ticket this time
+    expect((await N.status()).rows.find((r) => r.id === A).count).toBe(before);
+  });
   it('picks the lowest count, leaves out roster-excluded agents, and does not write anything', async () => {
     const r = await ask({ eligible: [A, B, C, X, '999'], ticket: '5001', dry: true });
     expect(r.agentId).toBe(C); expect(r.name).toBe('Cy C');
