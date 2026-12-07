@@ -108,10 +108,35 @@ describe('next agent (Batch 469)', () => {
     N._reset();
     await expect(ask({ eligible: [A] })).rejects.toThrow(/not built/);
   });
+  it('sets an agent share in percent, writes it through the roster, uses it at once and logs who did it (Batch 474)', async () => {
+    const wrote = [];
+    N.setDeps({ roster: { load: roster.load, setWeight: async (id, w) => { wrote.push([id, w]); return { row: 5, weight: w === null ? 1 : w }; } } });
+    const r = await N.setShare({ id: B, percent: 25, by: 'boss@x.com' });
+    expect(wrote).toEqual([[B, 0.25]]); expect(r.weight).toBe(0.25); expect(r.was).toBe(1);
+    const st = await N.status();
+    expect(st.rows.find((x) => x.id === B).weight).toBe(0.25);
+    expect(st.shareLog[0]).toMatchObject({ agent: 'Bob B', from: 1, to: 0.25, by: 'boss@x.com' });
+    // 1 ticket at a share of 0.25 counts as 4, so Ann (2 at 1) is ahead of Bob now
+    expect((await ask({ eligible: [A, B], ticket: '9301', dry: true })).agentId).toBe(A);
+    await expect(N.setShare({ id: '999', percent: 50 })).rejects.toThrow(/not in the roster/);
+    await expect(N.setShare({ id: A, percent: 'abc' })).rejects.toThrow(/number/);
+    await N.setShare({ id: B, percent: '' }); expect(wrote[1]).toEqual([B, null]);
+  });
   it('reads a Case Owner given as plain text and as an object, and an automation actor only', () => {
     const who = (name, id) => (id === A || name === 'Ann A' ? { deskId: A } : null);
     const v = { ev: [{ prop: 'case owner', actor: 'Adit Support Ops', next: 'Ann A', nextId: '' }, { prop: 'case owner', actor: 'Zed', next: 'Ann A', nextId: A }, { prop: 'status', actor: 'Adit Support Ops', next: 'Ann A', nextId: A }] };
     expect([...N.autoAgents(v, who)]).toEqual([A]);
+  });
+});
+
+describe('roster write limits (Batch 474)', () => {
+  it('refuses a share outside 5% to 300% and a missing agent before touching the sheet', async () => {
+    const R = require('../../lib/t1-roster.js'); R.setDeps({ writeCell: async (id, w) => ({ row: 2, weight: w === null ? 1 : w }) });
+    await expect(R.setWeight('1', 0.01)).rejects.toThrow(/between 5% and 300%/);
+    await expect(R.setWeight('1', 4)).rejects.toThrow(/between 5% and 300%/);
+    await expect(R.setWeight('', 1)).rejects.toThrow(/No agent/);
+    expect((await R.setWeight('1', 1.2)).weight).toBe(1.2);
+    R.setDeps({ writeCell: null });
   });
 });
 

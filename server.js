@@ -2809,6 +2809,11 @@ app.get('/api/next-agent', rateLimit(300, 60000), async (req, res) => {
 app.get('/api/admin/next-agent', requireAdmin, rateLimit(30, 60000), async (req, res) => {
   try { res.json({ success: true, ...(await require('./lib/next-agent').status()) }); } catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });
+// Batch 474: set an agent's share of automatic tickets (percent, 100 = normal). Writes that agent's Share weight cell in the roster sheet.
+app.post('/api/admin/next-agent/share', requireAdmin, rateLimit(20, 60000), async (req, res) => {
+  try { const b = req.body || {}; const r = await require('./lib/next-agent').setShare({ id: b.id, percent: b.percent, by: (req.session && req.session.email) || '' }); insertAuditLog((req.session && req.session.email) || '', 'next_agent_share', r.name, `share ${Math.round(r.was * 100)}% to ${Math.round(r.weight * 100)}%`).catch(() => {}); res.json({ success: true, ...r }); }
+  catch (e) { res.status(e.status || 500).json({ success: false, error: String(e.message || 'error').slice(0, 200) }); }
+});
 // Batch 453: Zoho API calls by API, route and the part of the tool that made them (?day=YYYY-MM-DD, CT)
 app.get('/api/admin/api-meter', requireAdmin, rateLimit(20, 60000), async (req, res) => {
   try { const d = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.day || '')) ? String(req.query.day) : undefined; res.json({ success: true, ...(await require('./lib/api-meter').report({ day: d })), aria: require('./lib/aria-data').stats }); } catch (e) { res.status(500).json({ success: false, error: e.message }); }

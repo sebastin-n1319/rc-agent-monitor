@@ -14,3 +14,7 @@
 .nxa .nxa-t th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--text3,#8a94a6)}
 .nxa .nxa-t .n{text-align:right;font-variant-numeric:tabular-nums}
 .nxa .nxa-wrap{white-space:normal;min-width:180px}
+
+/* Batch 474: share box */
+.nxa .nxa-pct{width:64px;font:inherit;font-size:12px;padding:3px 6px;border:1px solid var(--border,#d0d7e2);border-radius:7px;background:transparent;color:inherit;text-align:right}
+.nxa .nxa-pct:focus-visible{outline:2px solid #f4891f;outline-offset:2px}
