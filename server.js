@@ -2796,7 +2796,9 @@ app.get('/api/next-agent', rateLimit(300, 60000), async (req, res) => {
   try {
     const q = req.query || {}, cap = Math.max(1, Math.min(200, Number(q.cap) || 25));
     const eligible = String(q.eligible || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 100);
-    const r = await require('./lib/next-agent').nextAgent({ eligible, cap, ticket: String(q.ticket || ''), dry: /^(1|true|yes)$/i.test(String(q.dry || '')) });
+    // Batch 471: a hard 3 second deadline. Past it the answer is a 503, so the helper uses its own pick and nothing hangs.
+    let timer; const late = new Promise((_, rej) => { timer = setTimeout(() => rej(Object.assign(new Error('Took too long, use your own pick'), { status: 503 })), 2800); });
+    const r = await Promise.race([require('./lib/next-agent').nextAgent({ eligible, cap, ticket: String(q.ticket || ''), dry: /^(1|true|yes)$/i.test(String(q.dry || '')) }), late]).finally(() => clearTimeout(timer));
     res.json(r);
   } catch (e) { res.status(e.status || 500).json({ agentId: null, error: String(e.message || 'error').slice(0, 200) }); }
 });
