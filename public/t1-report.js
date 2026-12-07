@@ -23,6 +23,7 @@
         <label>T1 team id <input class="t1r-team" value="${esc(s.teamId)}" size="20"></label>
         <button type="button" class="t1r-btn" data-a="save">Save</button></div>
       <div class="t1r-row"><button type="button" class="t1r-btn" data-a="run">Run now (dry, nothing posted)</button>
+        <button type="button" class="t1r-btn" data-a="postnow"${j.webhookSet ? '' : ' disabled'}>Post now to Chat</button>
         <button type="button" class="t1r-btn" data-a="enable">${s.enabled ? 'Turn the schedule off' : 'Turn the schedule on'}</button>
         <button type="button" class="t1r-btn" data-a="live"${j.webhookSet || s.live ? '' : ' disabled'}>${s.live ? 'Switch to dry run' : 'Switch live posting on'}</button>
         <span class="t1r-sub">${j.webhookSet ? 'Chat webhook is set in the server environment.' : 'No Chat webhook yet: add T1_REPORT_WEBHOOK_URL in the server environment to allow live posting.'}</span></div>
@@ -33,6 +34,10 @@
       const a = b.getAttribute('data-a');
       if (a === 'save') act(() => api('/api/admin/t1-report/settings', { hours: el.querySelector('.t1r-hours').value, slotHours: Number(el.querySelector('.t1r-slot').value), teamId: el.querySelector('.t1r-team').value }), b);
       else if (a === 'run') act(() => api('/api/admin/t1-report/run', {}), b);
+      else if (a === 'postnow') {
+        if (!window.confirm('Post the T1 ticket report to the T1 Google Chat space right now? This is outside the schedule and cannot be unsent.')) return;
+        act(() => api('/api/admin/t1-report/post-now', { confirm: true }), b);
+      }
       else if (a === 'enable') act(() => api('/api/admin/t1-report/settings', { enabled: !s.enabled }), b);
       else if (a === 'live') {
         if (!s.live && !window.confirm('Switch live posting on? From the next scheduled time, the report is posted to the T1 Google Chat space.')) return;

@@ -2773,6 +2773,16 @@ app.post('/api/admin/t1-report/run', requireAdmin, rateLimit(3, 60000), async (r
   try { const r = await require('./lib/t1-report').runOnce({ dry: true }); res.json({ success: !r.error, ...r, data: undefined, stats: r.data ? { candidates: r.data.candidates, searched: r.data.searched, failed: r.data.failed, apiCalls: r.data.apiCalls, ms: r.data.ms } : null }); }
   catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });
+// Batch 467: Post now. An admin posts the report to the T1 Chat space right now, outside the schedule (needs the webhook; ignores the live switch).
+app.post('/api/admin/t1-report/post-now', requireAdmin, rateLimit(2, 60000), async (req, res) => {
+  try {
+    if (!(req.body || {}).confirm) return res.status(400).json({ success: false, error: 'Confirm to post now' });
+    if (!String(process.env.T1_REPORT_WEBHOOK_URL || '').trim()) return res.status(400).json({ success: false, error: 'No Chat webhook is set (T1_REPORT_WEBHOOK_URL)' });
+    const r = await require('./lib/t1-report').runOnce({ force: true, key: 'post-now' });
+    if (r.skipped) return res.status(409).json({ success: false, error: 'A report is already being built, try again in a minute' });
+    res.json({ success: !r.error, error: r.error || undefined, posted: r.posted });
+  } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+});
 // Batch 453: Zoho API calls by API, route and the part of the tool that made them (?day=YYYY-MM-DD, CT)
 app.get('/api/admin/api-meter', requireAdmin, rateLimit(20, 60000), async (req, res) => {
   try { const d = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.day || '')) ? String(req.query.day) : undefined; res.json({ success: true, ...(await require('./lib/api-meter').report({ day: d })), aria: require('./lib/aria-data').stats }); } catch (e) { res.status(500).json({ success: false, error: e.message }); }

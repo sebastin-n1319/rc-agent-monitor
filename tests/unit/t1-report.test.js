@@ -97,6 +97,14 @@ describe('T1 ticket report (Batch 462)', () => {
     expect(st.webhookSet).toBe(true);
     delete process.env.T1_REPORT_WEBHOOK_URL;
   });
+  it('post now posts once even when live is off, and never when dry', async () => {
+    process.env.T1_REPORT_WEBHOOK_URL = 'https://chat.googleapis.com/v1/spaces/AAA/messages?key=K&token=T';
+    let sent = 0; T.setDeps({ fetch: async () => { sent++; return { ok: true, status: 200, text: async () => '' }; } });
+    await T.runOnce({}); expect(sent).toBe(0);                 // live is off by default
+    const r = await T.runOnce({ force: true, key: 'post-now' }); expect(sent).toBe(1); expect(r.posted).toBe(true);
+    await T.runOnce({ force: true, dry: true }); expect(sent).toBe(1);
+    delete process.env.T1_REPORT_WEBHOOK_URL;
+  });
   it('runs at the set hours on weekdays, once per hour', async () => {
     const at = (iso) => T.tick(new Date(iso));
     expect(await at('2026-12-07T12:30:00Z')).toBeNull();            // 6:30 AM CT
