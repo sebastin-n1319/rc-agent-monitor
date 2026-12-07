@@ -81,6 +81,11 @@ describe('T1 ticket report (Batch 462)', () => {
     expect(text).not.toMatch(/[—–]/);
     expect((text.match(/```/g) || []).length).toBe(4);
   });
+  it('reads History 50 at a time, the most Desk allows', async () => {
+    const dk = desk(); T.setDeps({ deskRead: dk }); await T.collect(NOW);
+    const h = dk.calls.filter((p) => /History/.test(p));
+    expect(h.length).toBeGreaterThan(0); expect(h.every((p) => /limit=50/.test(p))).toBe(true);
+  });
   it('a dry run never posts, and the webhook never shows in a stored error', async () => {
     process.env.T1_REPORT_WEBHOOK_URL = 'https://chat.googleapis.com/v1/spaces/AAA/messages?key=SECRETKEY&token=SECRETTOK';
     let sent = 0; T.setDeps({ fetch: async () => { sent++; throw new Error('boom https://chat.googleapis.com/v1/spaces/AAA/messages?key=SECRETKEY&token=SECRETTOK'); } });
