@@ -2495,6 +2495,16 @@ app.all('/api/expert/desk-webhook', rateLimit(120, 60000), (req, res) => {
   expertDraft().handleWebhook(req.body).catch((e) => console.warn('expert desk webhook:', e.message));
   pfCases().onDeskEvent(req.body).catch((e) => console.warn('pf watch:', e.message)); // Batch 421: watch only
 });
+// Read-only knowledge export for Ask Adit 2.0 (see lib/expert-export.js). Off unless EXPERT_EXPORT_KEY is set.
+app.get('/api/expert/export', rateLimit(60, 60000), async (req, res) => {
+  const X = require('./lib/expert-export');
+  if (!X.enabled()) return res.status(503).json({ success: false, error: 'Export is off' });
+  if (!X.keyOk(req.get('authorization'))) return res.status(401).json({ success: false, error: 'Wrong or missing key' });
+  try {
+    const limit = Math.min(Math.max(Number(req.query.limit) || 200, 1), X.MAX_LIMIT);
+    res.json(Object.assign({ success: true }, await X.page(String(req.query.kind || ''), Math.max(Number(req.query.offset) || 0, 0), limit)));
+  } catch (e) { res.status(e.status || 500).json({ success: false, error: e.message }); }
+});
 app.get('/api/expert/desk-draft/:id', rateLimit(120, 60000), async (req, res) => {
   if (!draftKey(req, res)) return;
   try { res.json(Object.assign({ success: true }, await expertDraft().status(req.params.id, { waitMs: Number(req.query.wait || 0) * 1000 }))); }
