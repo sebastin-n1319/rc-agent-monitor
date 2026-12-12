@@ -1536,6 +1536,7 @@ app.post('/api/rc-webhook', async (req, res) => {
     return res.status(200).end();
   }
 
+  if (require('./lib/rc-webhook-auth').check(req) === 'reject') return res.status(401).json({ ok: false });
   res.status(200).json({ ok: true });
   handleWebhookNotification(req.body).catch(e => log.error('webhook_handler_failed', e));
 });
@@ -11223,6 +11224,16 @@ function gracefulShutdown(signal) {
     closeDb().then(() => { clearTimeout(forceExitTimer); process.exit(0); });
   }
 }
+// Audit fix: since Node 15 an unhandled promise rejection ends the process, so one forgotten .catch() anywhere (there are
+// many background jobs) restarted the whole service and dropped live calls. Log it and keep running. A real uncaught
+// exception leaves the process in an unknown state, so that one is logged and followed by a clean shutdown.
+process.on('unhandledRejection', (reason) => {
+  try { log.error('unhandled_rejection', reason instanceof Error ? reason : new Error(String(reason))); } catch (e) { console.error('unhandled_rejection', reason); }
+});
+process.on('uncaughtException', (err) => {
+  try { log.error('uncaught_exception', err); } catch (e) { console.error('uncaught_exception', err); }
+  gracefulShutdown('uncaughtException');
+});
 process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
 process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 

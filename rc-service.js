@@ -1199,7 +1199,7 @@ async function ensureRealtimeSubscription() {
     console.log(`🔗 Registering realtime subscription at ${address}`);
     const resp = await rcCall('post', '/restapi/v1.0/subscription', {
       eventFilters,
-      deliveryMode: { transportType: 'WebHook', address },
+      deliveryMode: Object.assign({ transportType: 'WebHook', address }, require('./lib/rc-webhook-auth').deliveryExtra()),
       expiresIn: 7 * 24 * 60 * 60
     });
     const data = await resp.json();
