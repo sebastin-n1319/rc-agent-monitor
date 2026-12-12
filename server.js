@@ -2732,7 +2732,7 @@ app.get('/api/guides/expert/investigate-diag', requireAdmin, async (req, res) =>
 });
 // Batch 290: AI spend by feature (estimates from list prices), and the light-model quality check.
 app.get('/api/admin/ai-usage', requireAdmin, async (req, res) => {
-  try { res.json(Object.assign({ success: true }, await require('./lib/ai-usage').report({ days: Number(req.query.days) || 14 }), { light: { provider: require('./lib/ai').LIGHT_PROVIDER(), features: [...require('./lib/ai').LIGHT_FEATURES] }, workHours: inWorkHours(),
+  try { res.json(Object.assign({ success: true }, await require('./lib/ai-usage').report({ days: Number(req.query.days) || 14 }), { dedupe: require('./lib/ai').dedupeStats() }, { light: { provider: require('./lib/ai').LIGHT_PROVIDER(), features: [...require('./lib/ai').LIGHT_FEATURES] }, workHours: inWorkHours(),
     batch: Object.assign(require('./lib/ai-batch').status(), { callQa: String(process.env.CALL_QA_BATCH || 'on') }) })); } // Batch 458
   catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });
