@@ -1292,7 +1292,7 @@ html.app-authenticated.role-admin.boot-agent-view #adit-admin-sidebar{display:no
       <!-- Search results with checkboxes -->
       <div id="agentSearchResults" style="display:none;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:12px;">
         <div style="padding:8px 14px;background:rgba(255,255,255,0.02);border-bottom:1px solid var(--border);font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;display:flex;align-items:center;gap:8px;">
-          <input type="checkbox" id="checkAllResults" onchange="toggleAllResults(this.checked)" style="cursor:pointer;">
+          <input type="checkbox" id="checkAllResults" aria-label="Select all results" onchange="toggleAllResults(this.checked)" style="cursor:pointer;">
           <span id="searchResultsLabel">Results</span>
         </div>
         <div id="searchResultsList"></div>
@@ -1448,7 +1448,7 @@ html.app-authenticated.role-admin.boot-agent-view #adit-admin-sidebar{display:no
       <div class="btk-command-right">
         <div class="break-toolbar-group">
           <button class="break-toolbar-btn" onclick="shiftBreakTrackerWindow(-1)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;display:inline;vertical-align:-1px"><path d="M10 3L5 8l5 5"/></svg> Prev</button>
-          <input type="date" id="break-admin-date" class="break-date-input" onchange="setBreakTrackerDate(this.value)">
+          <input type="date" id="break-admin-date" aria-label="Break tracker date" class="break-date-input" onchange="setBreakTrackerDate(this.value)">
           <button class="break-toolbar-btn" onclick="shiftBreakTrackerWindow(1)">Next <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;display:inline;vertical-align:-1px"><path d="M6 3l5 5-5 5"/></svg></button>
           <button class="break-toolbar-btn primary" onclick="jumpBreakTrackerToday()">Today</button>
           <span class="break-history-chip" id="break-admin-history-chip">Today</span>
@@ -1558,10 +1558,10 @@ html.app-authenticated.role-admin.boot-agent-view #adit-admin-sidebar{display:no
           <span id="cs-count-badge" style="font-size:11px;color:var(--t3);background:var(--surface);padding:2px 8px;border-radius:10px;border:1px solid var(--border);"></span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <select id="cs-month-filter" onchange="csLoad()" style="background:var(--surface);border:1px solid var(--border);color:var(--t1);border-radius:6px;padding:5px 10px;font-size:13px;cursor:pointer;min-width:120px;">
+          <select id="cs-month-filter" aria-label="Month" onchange="csLoad()" style="background:var(--surface);border:1px solid var(--border);color:var(--t1);border-radius:6px;padding:5px 10px;font-size:13px;cursor:pointer;min-width:120px;">
             <option value="">All Months</option>
           </select>
-          <select id="cs-agent-filter" onchange="csLoad()" style="background:var(--surface);border:1px solid var(--border);color:var(--t1);border-radius:6px;padding:5px 10px;font-size:13px;cursor:pointer;min-width:140px;">
+          <select id="cs-agent-filter" aria-label="Agent" onchange="csLoad()" style="background:var(--surface);border:1px solid var(--border);color:var(--t1);border-radius:6px;padding:5px 10px;font-size:13px;cursor:pointer;min-width:140px;">
             <option value="">All Agents</option>
           </select>
           <button onclick="csLoad()" style="display:inline-flex;align-items:center;gap:5px;padding:6px 13px;background:var(--orange);border:none;border-radius:7px;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;font-family:'Poppins',sans-serif;">
@@ -1613,13 +1613,13 @@ html.app-authenticated.role-admin.boot-agent-view #adit-admin-sidebar{display:no
           <span id="cl-total-badge" style="font-size:11px;color:var(--t3);background:var(--surface);padding:2px 8px;border-radius:10px;"></span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <input type="date" id="cl-date-picker" style="background:var(--surface);border:1px solid var(--border);color:var(--t1);border-radius:6px;padding:5px 10px;font-size:13px;cursor:pointer;" onchange="loadCallLogs()">
-          <select id="cl-dir-filter" onchange="loadCallLogs()" style="background:var(--surface);border:1px solid var(--border);color:var(--t1);border-radius:6px;padding:5px 10px;font-size:13px;cursor:pointer;">
+          <input type="date" id="cl-date-picker" aria-label="Call log date" style="background:var(--surface);border:1px solid var(--border);color:var(--t1);border-radius:6px;padding:5px 10px;font-size:13px;cursor:pointer;" onchange="loadCallLogs()">
+          <select id="cl-dir-filter" aria-label="Call direction" onchange="loadCallLogs()" style="background:var(--surface);border:1px solid var(--border);color:var(--t1);border-radius:6px;padding:5px 10px;font-size:13px;cursor:pointer;">
             <option value="">All Directions</option>
             <option value="Inbound">Inbound</option>
             <option value="Outbound">Outbound</option>
           </select>
-          <select id="cl-result-filter" onchange="loadCallLogs()" style="background:var(--surface);border:1px solid var(--border);color:var(--t1);border-radius:6px;padding:5px 10px;font-size:13px;cursor:pointer;">
+          <select id="cl-result-filter" aria-label="Call result" onchange="loadCallLogs()" style="background:var(--surface);border:1px solid var(--border);color:var(--t1);border-radius:6px;padding:5px 10px;font-size:13px;cursor:pointer;">
             <option value="">All Results</option>
             <option value="Answered">Answered</option>
             <option value="Missed">Missed</option>
@@ -1852,7 +1852,7 @@ html.app-authenticated.role-admin.boot-agent-view #adit-admin-sidebar{display:no
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:11px 16px;background:#F7F8F8;border-bottom:1px solid #DEE1E6;">
           <span style="font-size:12px;font-weight:700;color:#072B40;">🔬 Raw RC Call-Log <span style="font-weight:400;color:#9BAFC0;font-size:10.5px;margin-left:4px;">Missed + Voicemail, no filter applied</span></span>
           <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
-            <select id="dbg-raw-mins" style="font-size:11px;font-weight:600;padding:5px 10px;border-radius:6px;border:1px solid #DEE1E6;background:#FFFFFF;color:#3A5068;cursor:pointer;">
+            <select id="dbg-raw-mins" aria-label="Raw minutes window" style="font-size:11px;font-weight:600;padding:5px 10px;border-radius:6px;border:1px solid #DEE1E6;background:#FFFFFF;color:#3A5068;cursor:pointer;">
               <option value="10">Last 10 min</option>
               <option value="15" selected>Last 15 min</option>
               <option value="30">Last 30 min</option>
@@ -2258,7 +2258,7 @@ html.app-authenticated.role-admin.boot-agent-view #adit-admin-sidebar{display:no
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
         <div>
           <label style="font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;">Report Period</label>
-          <select id="rpt-period" onchange="onReportPeriodChange()" style="width:100%;padding:8px 10px;background:rgba(255,255,255,.04);border:1px solid var(--b1);border-radius:8px;color:var(--t1);font-size:13px;cursor:pointer;">
+          <select id="rpt-period" aria-label="Report period" onchange="onReportPeriodChange()" style="width:100%;padding:8px 10px;background:rgba(255,255,255,.04);border:1px solid var(--b1);border-radius:8px;color:var(--t1);font-size:13px;cursor:pointer;">
             <option value="daily">Daily, today</option>
             <option value="yesterday">Daily, yesterday</option>
             <option value="weekly">Weekly, last 7 days</option>
@@ -2267,7 +2267,7 @@ html.app-authenticated.role-admin.boot-agent-view #adit-admin-sidebar{display:no
         </div>
         <div>
           <label style="font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;">Send To</label>
-          <select id="rpt-target" style="width:100%;padding:8px 10px;background:rgba(255,255,255,.04);border:1px solid var(--b1);border-radius:8px;color:var(--t1);font-size:13px;cursor:pointer;">
+          <select id="rpt-target" aria-label="Report target" style="width:100%;padding:8px 10px;background:rgba(255,255,255,.04);border:1px solid var(--b1);border-radius:8px;color:var(--t1);font-size:13px;cursor:pointer;">
             <option value="chat">Google Chat (team space)</option>
             <option value="preview">Preview only (no send)</option>
           </select>
@@ -2276,11 +2276,11 @@ html.app-authenticated.role-admin.boot-agent-view #adit-admin-sidebar{display:no
       <div id="rpt-custom-dates" style="display:none;display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
         <div>
           <label style="font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;">Start Date</label>
-          <input type="date" id="rpt-start" style="width:100%;padding:8px 10px;background:rgba(255,255,255,.04);border:1px solid var(--b1);border-radius:8px;color:var(--t1);font-size:13px;outline:none;">
+          <input type="date" id="rpt-start" aria-label="Report start date" style="width:100%;padding:8px 10px;background:rgba(255,255,255,.04);border:1px solid var(--b1);border-radius:8px;color:var(--t1);font-size:13px;outline:none;">
         </div>
         <div>
           <label style="font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;">End Date</label>
-          <input type="date" id="rpt-end" style="width:100%;padding:8px 10px;background:rgba(255,255,255,.04);border:1px solid var(--b1);border-radius:8px;color:var(--t1);font-size:13px;outline:none;">
+          <input type="date" id="rpt-end" aria-label="Report end date" style="width:100%;padding:8px 10px;background:rgba(255,255,255,.04);border:1px solid var(--b1);border-radius:8px;color:var(--t1);font-size:13px;outline:none;">
         </div>
       </div>
       <div style="display:flex;gap:10px;">
@@ -2540,11 +2540,11 @@ html.app-authenticated.role-admin.boot-agent-view #adit-admin-sidebar{display:no
     <!-- Top bar -->
     <div class="bbn-topbar">
       <div class="bbn-nav">
-        <button class="bbn-nav-btn" onclick="shiftBreakTrackerWindow(-1)">
+        <button class="bbn-nav-btn" aria-label="Show earlier days" onclick="shiftBreakTrackerWindow(-1)">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:13px;height:13px"><path d="M10 3L5 8l5 5"/></svg>
         </button>
-        <input type="date" id="break-agent-date" class="bbn-date" onchange="setBreakTrackerDate(this.value)">
-        <button class="bbn-nav-btn" onclick="shiftBreakTrackerWindow(1)">
+        <input type="date" id="break-agent-date" aria-label="Break tracker date" class="bbn-date" onchange="setBreakTrackerDate(this.value)">
+        <button class="bbn-nav-btn" aria-label="Show later days" onclick="shiftBreakTrackerWindow(1)">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:13px;height:13px"><path d="M6 3l5 5-5 5"/></svg>
         </button>
         <button class="bbn-today-btn" onclick="jumpBreakTrackerToday()">Today</button>
@@ -2877,7 +2877,7 @@ html.app-authenticated.role-admin.boot-agent-view #adit-admin-sidebar{display:no
         <div class="tl-date-bar" id="tl-date-bar">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="width:13px;height:13px;flex-shrink:0;color:#F4891F"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M5 1v2M11 1v2M2 7h12"/></svg>
           <span style="font-size:12px;font-weight:600;color:#6B849A;">Logging for date:</span>
-          <input type="date" id="tl-log-date" class="tl-date-input-bar" onchange="tlUpdateDateMode()">
+          <input type="date" id="tl-log-date" aria-label="Ticket log date" class="tl-date-input-bar" onchange="tlUpdateDateMode()">
           <button onclick="tlResetDate()" style="font-size:11px;color:#9BAFC0;background:none;border:none;cursor:pointer;font-family:'Poppins',sans-serif;padding:2px 6px;border-radius:5px;transition:color .15s;" onmouseover="this.style.color='#F4891F'" onmouseout="this.style.color='#9BAFC0'">Reset to Today</button>
           <span id="tl-backlog-badge" style="display:none;background:#FBC84B;color:#5A3E00;border-radius:50px;padding:2px 10px;font-size:10px;font-weight:800;letter-spacing:.06em;">BACKLOG MODE</span>
         </div>
@@ -3215,7 +3215,7 @@ html.app-authenticated.role-admin.boot-agent-view #adit-admin-sidebar{display:no
                   </div>
                   <div class="tt-date-wrap" title="Filter to a single date">
                     <svg class="tt-date-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M5 1v2M11 1v2M2 7h12"/></svg>
-                    <input id="tl-mt-date-pick" type="date" onchange="tlMtSetFilter('exactDate', this.value)" class="tt-date-input">
+                    <input id="tl-mt-date-pick" aria-label="Exact date" type="date" onchange="tlMtSetFilter('exactDate', this.value)" class="tt-date-input">
                     <button class="tt-date-clear" id="tl-mt-date-clear" onclick="tlMtClearDateFilter()" title="Clear date filter" style="display:none;">×</button>
                   </div>
                   <button onclick="tlLoadMyTickets()" class="tt-refresh-btn">
@@ -3277,7 +3277,7 @@ html.app-authenticated.role-admin.boot-agent-view #adit-admin-sidebar{display:no
                 <!-- Session 16.2: Sort -->
                 <div style="display:flex;gap:4px;align-items:center;">
                   <span style="font-size:10px;font-weight:600;color:#9BAFC0;text-transform:uppercase;letter-spacing:.05em;margin-right:2px;">Sort</span>
-                  <select id="tl-mt-sort" onchange="tlMtSetFilter('sort',this.value)" style="padding:4px 8px;border:1px solid #DEE1E6;border-radius:50px;background:#FFFFFF;font-size:11px;font-weight:600;color:#3A5068;font-family:'Poppins',sans-serif;cursor:pointer;outline:none;">
+                  <select id="tl-mt-sort" aria-label="Sort tickets" onchange="tlMtSetFilter('sort',this.value)" style="padding:4px 8px;border:1px solid #DEE1E6;border-radius:50px;background:#FFFFFF;font-size:11px;font-weight:600;color:#3A5068;font-family:'Poppins',sans-serif;cursor:pointer;outline:none;">
                     <option value="newest">Newest first</option>
                     <option value="oldest">Oldest first</option>
                     <option value="channel">By channel</option>
@@ -3410,7 +3410,7 @@ html.app-authenticated.role-admin.boot-agent-view #adit-admin-sidebar{display:no
         <label style="font-size:11px;font-weight:700;color:#6B849A;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;">Ticket ID</label>
         <div style="display:flex;align-items:center;background:#F7F8F8;border:1px solid rgb(222,225,230);border-radius:9px;overflow:hidden;">
           <span style="padding:9px 12px;font-size:14px;font-weight:700;color:#F4891F;background:#F0F2F5;border-right:1px solid rgb(222,225,230);">#</span>
-          <input id="tl-edit-ticketid" type="text" inputmode="numeric" style="flex:1;padding:9px 12px;border:none;background:transparent;font-size:14px;font-weight:700;color:#072B40;font-family:'Poppins',sans-serif;outline:none;" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+          <input id="tl-edit-ticketid" aria-label="Ticket ID" type="text" inputmode="numeric" style="flex:1;padding:9px 12px;border:none;background:transparent;font-size:14px;font-weight:700;color:#072B40;font-family:'Poppins',sans-serif;outline:none;" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
         </div>
       </div>
 
@@ -3453,7 +3453,7 @@ html.app-authenticated.role-admin.boot-agent-view #adit-admin-sidebar{display:no
         </div>
         <div>
           <label style="font-size:11px;font-weight:700;color:#6B849A;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;">Date</label>
-          <input id="tl-edit-date" type="date" style="width:100%;padding:8px 10px;border:1px solid rgb(222,225,230);border-radius:9px;font-size:12px;font-family:'Poppins',sans-serif;color:#072B40;outline:none;box-sizing:border-box;">
+          <input id="tl-edit-date" aria-label="Ticket date" type="date" style="width:100%;padding:8px 10px;border:1px solid rgb(222,225,230);border-radius:9px;font-size:12px;font-family:'Poppins',sans-serif;color:#072B40;outline:none;box-sizing:border-box;">
         </div>
       </div>
 
@@ -12875,7 +12875,7 @@ async function deleteNote(id){
   box-shadow:0 -4px 24px rgba(0,0,0,.35);
   padding:14px 16px 14px;font-family:inherit;">
   <div style="display:flex;align-items:flex-start;gap:12px;max-width:480px;margin:0 auto;">
-    <img src="/adit-icon-192.png" style="width:44px;height:44px;border-radius:10px;flex-shrink:0;" onerror="this.style.display='none'">
+    <img src="/adit-icon-192.png" alt="Adit" style="width:44px;height:44px;border-radius:10px;flex-shrink:0;" onerror="this.style.display='none'">
     <div style="flex:1;min-width:0;">
       <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:2px;">Install Adit Monitor as an App</div>
       <div id="pwa-banner-msg" style="font-size:12px;color:rgba(255,255,255,.7);line-height:1.4;"></div>

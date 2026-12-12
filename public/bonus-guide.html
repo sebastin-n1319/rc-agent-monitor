@@ -1291,7 +1291,7 @@ body{
             <div class="calc-mod">
               <span class="mod-label">Planned leaves</span>
               <div class="mod-row">
-                <select id="plannedLeaves" class="leave-select" style="flex:1;margin-top:0;padding:6px 10px;" onchange="onLeaveChange()">
+                <select id="plannedLeaves" aria-label="Planned leaves" class="leave-select" style="flex:1;margin-top:0;padding:6px 10px;" onchange="onLeaveChange()">
                   <option value="0">0 leaves</option>
                   <option value="1">1 leave</option>
                   <option value="2">2 leaves</option>
@@ -1310,7 +1310,7 @@ body{
               <div class="mod-row">
                 <span class="ctrl-badge" id="attendanceBadge">Clear</span>
                 <span class="toggle-action" style="margin-left:auto;">
-                  <input type="checkbox" id="unplannedLeave" onchange="recalc()">
+                  <input type="checkbox" id="unplannedLeave" aria-label="Unplanned leave taken" onchange="recalc()">
                   <span class="toggle-track" onclick="document.getElementById('unplannedLeave').click()"><i></i></span>
                 </span>
               </div>
@@ -1591,12 +1591,12 @@ function renderCalc(){
           <div class="cgc-tick s2" style="left:${s2Pct}%"><span class="cgc-tick-label s2">${m.slab2}${m.unit}</span></div>
           <div class="cgc-tick s1" style="left:${s1Pct}%"><span class="cgc-tick-label s1">${m.slab1}${m.unit}</span></div>
         </div>
-        <input class="cgc-range ${teamCls}" type="range" min="0" max="${max}" step="${metricStep(m)}"
+        <input aria-label="${m.label} slider" class="cgc-range ${teamCls}" type="range" min="0" max="${max}" step="${metricStep(m)}"
           value="${v}" data-key="${m.key}" oninput="onSlider(this,'${m.key}')">
       </div>
       <div class="cgc-footer">
         <div class="cgc-right">
-          <input class="cgc-input" type="number" min="0" max="${max}" step="${metricStep(m)}"
+          <input aria-label="${m.label} value" class="cgc-input" type="number" min="0" max="${max}" step="${metricStep(m)}"
             value="${v}" data-key="${m.key}" oninput="onDirectInput(this,'${m.key}')">
           <span class="cgc-status ${status}" id="cgc_status_${m.key}">${statusLabel}</span>
         </div>
@@ -1619,7 +1619,7 @@ function renderCsatSection(){
       <div class="csat-field">
         <label>CSAT score %</label>
         <span class="csat-big ${accentBig}" id="csatScoreDisplay">${cv.score||0}%</span>
-        <input class="csat-slider ${teamCls}" type="range" min="0" max="100" step="0.1"
+        <input aria-label="CSAT score slider" class="csat-slider ${teamCls}" type="range" min="0" max="100" step="0.1"
           value="${cv.score||0}" oninput="onCsatSlider(this,'score')">
       </div>
       <div class="csat-field">

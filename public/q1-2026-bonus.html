@@ -9,7 +9,7 @@
 :root{
   --bg:#030712;--bg2:#070d1c;--bg3:#0c1424;
   --b1:rgba(255,255,255,.07);--b2:rgba(255,255,255,.13);
-  --t1:#eef2ff;--t2:#8892b0;--t3:#4a5270;
+  --t1:#eef2ff;--t2:#8892b0;--t3:#7f89a8;
   --orange:#f28820;--gold:#fbbf24;--green:#22c55e;--teal:#0687be;
   --red:#f43f5e;--purple:#a855f7;
 }
@@ -50,7 +50,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 .agent-card{background:rgba(255,255,255,.03);border:1px solid var(--b1);border-radius:14px;padding:16px 20px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px;transition:border-color .2s,background .2s;}
 .agent-card:hover{background:rgba(255,255,255,.05);border-color:var(--b2);}
 .agent-card.top{border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.06);}
-.agent-card.zero{opacity:.5;}
+.agent-card.zero{opacity:.96;}
 .agent-name{font-size:14px;font-weight:600;color:var(--t1);margin-bottom:4px;}
 .agent-team{font-size:11px;color:var(--t3);letter-spacing:.04em;}
 .agent-breakdown{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;}
@@ -100,7 +100,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 .container{animation:fadeUp .6s ease .3s both;}
 </style>
 </head>
-<body>
+<body><main>
 
 <div class="hero">
   <div class="hero-badge">🎉 Results Unlocked</div>
@@ -168,7 +168,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
 
 </div>
 
-<script>
+</main><script>
 const MAX_PAYOUT = 31425;
 
 const AGENTS = [
